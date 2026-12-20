@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Rocket Simulator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0; padding: 0; user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html, body {
+            width: 100%; height: 100%; overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #0b111d; color: #e2e8f0;
+        }
+
+        #app { display: flex; width: 100vw; height: 100vh; }
+
+        #sidebar {
+            width: 44%; max-width: 210px; min-width: 145px;
+            background-color: #161f2c; border-right: 1px solid #263345;
+            padding: 14px 10px; display: flex; flex-direction: column; gap: 10px; z-index: 20;
+        }
+
+        #sidebar h2 { font-size: 1.05rem; font-weight: 700; color: #94a3b8; margin-bottom: 2px; padding-left: 2px; }
+
+        .part-control {
+            display: flex; flex-direction: column; gap: 4px;
+            background-color: #212c3d; border: 1px solid #334155;
+            border-radius: 6px; padding: 8px 10px;
+        }
+
+        .control-header {
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .part-name { font-size: 0.85rem; font-weight: 600; color: #e2e8f0; }
+
+        .btn-group { display: flex; gap: 4px; margin-top: 4px; }
+
+        .part-btn {
+            flex: 1; padding: 6px 0; border-radius: 4px; border: none;
+            font-size: 0.8rem; font-weight: 600; cursor: pointer;
+            transition: background 0.15s;
+        }
+
+        .btn-plus { background-color: #22c55e; color: white; }
+        .btn-plus:active { background-color: #16a34a; }
+        .btn-minus { background-color: #ef4444; color: white; }
+        .btn-minus:active { background-color: #dc2626; }
+
+        .throttle-box {
+            margin-top: 4px; background-color: #1c2738; border: 1px solid #2d3e56;
+            border-radius: 6px; padding: 8px 10px;
+        }
+
+        .throttle-box label {
+            display: flex; justify-content: space-between; font-size: 0.72rem;
+            color: #94a3b8; margin-bottom: 6px; text-transform: uppercase;
+        }
+
+        .throttle-box input[type="range"] { width: 100%; accent-color: #22c55e; }
+
+        #clear-btn {
+            margin-top: auto; background-color: #ef4444; color: #ffffff;
+            border: none; border-radius: 6px; padding: 12px 10px;
+            font-size: 0.92rem; font-weight: 600; cursor: pointer;
+        }
+        #clear-btn:active { background-color: #dc2626; }
+
+        #stage { flex: 1; position: relative; overflow: hidden; background: #080f1d; }
+        canvas { display: block; width: 100%; height: 100%; }
+
+        #hud {
+            position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px 6px;
+            background: rgba(15, 23, 42, 0.86); border: 1px solid #334155;
+            border-radius: 8px; padding: 8px 10px; width: calc(100% - 16px);
+            max-width: 310px; backdrop-filter: blur(4px); z-index: 10;
+        }
+
+        .hud-item { display: flex; flex-direction: column; align-items: center; text-align: center; }
+        .hud-label { font-size: 0.56rem; color: #94a3b8; letter-spacing: 0.04em; text-transform: uppercase; }
+        .hud-val { font-size: 0.78rem; font-weight: 700; color: #f8fafc; margin-top: 2px; }
+        .hud-val.accent-fuel { color: #38bdf8; }
+        .hud-val.accent-eng { color: #fbbf24; }
+
+        #launch-btn {
+            position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+            width: 78%; max-width: 170px; padding: 13px 0;
+            background: #0f1f1c; color: #4ade80; border: 2px solid #22c55e;
+            border-radius: 10px; font-size: 1.05rem; font-weight: 700;
+            box-shadow: 0 0 14px rgba(34, 197, 94, 0.45); cursor: pointer; z-index: 10;
+        }
+        #launch-btn.active { background: #2b1114; color: #f87171; border-color: #ef4444; }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <aside id="sidebar">
+            <h2>Config Rocket</h2>
+            
+            <!-- Nose Cone -->
+            <div class="part-control">
+                <div class="control-header">
+                    <span class="part-name">Nose Cone</span>
+                    <span id="state-nose" style="color:#22c55e; font-size:0.75rem;">ON</span>
+                </div>
+                <div class="btn-group">
+                    <button class="part-btn btn-minus" onclick="togglePart('nose', false)">REMOVE</button>
+                    <button class="part-btn btn-plus" onclick="togglePart('nose', true)">ADD</button>
+                </div>
+            </div>
+
+            <!-- Fuel Tank -->
+            <div class="part-control">
+                <div class="control-header">
+                    <span class="part-name">Fuel Tank</span>
+                    <span id="state-tanks" style="color:#38bdf8; font-size:0.75rem;">2 / 6</span>
+                </div>
+                <div class="btn-group">
+                    <button class="part-btn btn-minus" onclick="adjustCount('tank', -1)">-</button>
+                    <button class="part-btn btn-plus" onclick="adjustCount('tank', 1)">+</button>
+                </div>
+            </div>
+
+            <!-- Engines -->
+            <div class="part-control">
+                <div class="control-header">
+                    <span class="part-name">Engine</span>
+                    <span id="state-engines" style="color:#fbbf24; font-size:0.75rem;">2 / 5</span>
+                </div>
+                <div class="btn-group">
+                    <button class="part-btn btn-minus" onclick="adjustCount('engine', -1)">-</button>
+                    <button class="part-btn btn-plus" onclick="adjustCount('engine', 1)">+</button>
+                </div>
+            </div>
+
+            <!-- Fins -->
+            <div class="part-control">
+                <div class="control-header">
+                    <span class="part-name">Fins</span>
+                    <span id="state-fins" style="color:#22c55e; font-size:0.75rem;">ON</span>
+                </div>
+                <div class="btn-group">
+                    <button class="part-btn btn-minus" onclick="togglePart('fins', false)">REMOVE</button>
+                    <button class="part-btn btn-plus" onclick="togglePart('fins', true)">ADD</button>
+                </div>
+            </div>
+
+            <div class="throttle-box">
+                <label for="throttle-slider">
+                    <span>Throttle</span>
+                    <span id="throttle-label">100%</span>
+                </label>
+                <input type="range" id="throttle-slider" min="10" max="100" step="5" value="100">
+            </div>
+
+            <button id="clear-btn" onclick="clearRocket()">Clear Rocket</button>
+        </aside>
+
+        <main id="stage">
+            <div id="hud">
+                <div class="hud-item"><span class="hud-label">Altitude</span><span class="hud-val" id="hud-alt">0 m</span></div>
+                <div class="hud-item"><span class="hud-label">Speed</span><span class="hud-val" id="hud-spd">0 m/s</span></div>
+                <div class="hud-item"><span class="hud-label">Fuel</span><span class="hud-val accent-fuel" id="hud-fuel">100%</span></div>
+                <div class="hud-item"><span class="hud-label">Fuel Cap</span><span class="hud-val accent-fuel" id="hud-fuel-cap">2000 L</span></div>
+                <div class="hud-item"><span class="hud-label">Engines</span><span class="hud-val accent-eng" id="hud-engines">2 / 5</span></div>
+                <div class="hud-item"><span class="hud-label">Eng Usage</span><span class="hud-val accent-eng" id="hud-eng-usage">0%</span></div>
+            </div>
+
+            <canvas id="simCanvas"></canvas>
+            <button id="launch-btn" onclick="toggleLaunch()">LAUNCH</button>
+        </main>
+    </div>
+
+    <script>
+        const MAX_TANKS = 6;
+        const MAX_ENGINES = 5;
+        const FUEL_PER_TANK = 1000;
+        const THRUST_PER_ENGINE = 38;
+        const BURN_PER_ENGINE = 110;
+        const GRAVITY = 22;
+
+        const stage = document.getElementById('stage'), canvas = document.getElementById('simCanvas'), ctx = canvas.getContext('2d');
+        const hudAlt = document.getElementById('hud-alt'), hudSpd = document.getElementById('hud-spd'), hudFuel = document.getElementById('hud-fuel');
+        const hudFuelCap = document.getElementById('hud-fuel-cap'), hudEngines = document.getElementById('hud-engines'), hudEngUsage = document.getElementById('hud-eng-usage');
+        const stateNose = document.getElementById('state-nose'), stateTanks = document.getElementById('state-tanks'), stateEngines = document.getElementById('state-engines'), stateFins = document.getElementById('state-fins');
+        const throttleSlider = document.getElementById('throttle-slider'), throttleLabel = document.getElementById('throttle-label'), launchBtn = document.getElementById('launch-btn');
+
+        let W = 0, H = 0, stars = [];
+
+        function resize() {
+            W = canvas.width = stage.clientWidth; H = canvas.height = stage.clientHeight;
+            stars = [];
+            for (let i = 0; i < 70; i++) {
+                stars.push({ x: Math.random()*W, y: Math.random()*H*0.85, r: Math.random()*1.4+0.3, a: Math.random()*0.7+0.3 });
+            }
+        }
+        window.addEventListener('resize', resize); resize();
+
+        let parts = { nose: true, tanks: 2, engines: 2, fins: true };
+        let launching = false, altitude = 0, velocity = 0, fuelCapacity = 2000, fuelRemaining = 2000, throttle = 1.0, engineUsagePct = 0, smoke = [], lastTime = performance.now();
+
+        throttleSlider.addEventListener('input', () => { throttle = Number(throttleSlider.value)/100; throttleLabel.textContent = Math.round(throttle*100) + '%'; updateHUD(); });
+
+        function syncFuelCapacity() { fuelCapacity = Math.max(0, parts.tanks * FUEL_PER_TANK); fuelRemaining = fuelCapacity; }
+        function updatePartUI() {
+            stateNose.textContent = parts.nose ? 'ON' : 'OFF'; stateNose.style.color = parts.nose ? '#22c55e' : '#64748b';
+            stateTanks.textContent = parts.tanks + '/' + MAX_TANKS;
+            stateEngines.textContent = parts.engines + '/' + MAX_ENGINES;
+            stateFins.textContent = parts.fins ? 'ON' : 'OFF'; stateFins.style.color = parts.fins ? '#22c55e' : '#64748b';
+            updateHUD();
+        }
+
+        window.togglePart = function(type, enable) {
+            if (launching) return;
+            if (type === 'nose') parts.nose = enable;
+            if (type === 'fins') parts.fins = enable;
+            updatePartUI();
+        };
+
+        window.adjustCount = function(type, delta) {
+            if (launching) return;
+            if (type === 'tank') parts.tanks = Math.max(0, Math.min(parts.tanks + delta, MAX_TANKS));
+            if (type === 'engine') parts.engines = Math.max(0, Math.min(parts.engines + delta, MAX_ENGINES));
+            syncFuelCapacity();
+            updatePartUI();
+        };
+
+        window.clearRocket = function() {
+            launching = false; altitude = 0; velocity = 0; engineUsagePct = 0; smoke = [];
+            parts = { nose: false, tanks: 0, engines: 0, fins: false };
+            syncFuelCapacity(); launchBtn.textContent = 'LAUNCH'; launchBtn.classList.remove('active'); updatePartUI();
+        };
+
+        window.toggleLaunch = function() {
+            if (!launching) {
+                if (parts.engines === 0 || parts.tanks === 0) { alert('Please add at least 1 Fuel Tank and 1 Engine first!'); return; }
+                if (fuelRemaining <= 0) fuelRemaining = fuelCapacity;
+                launching = true; launchBtn.textContent = 'RESET'; launchBtn.classList.add('active');
+            } else {
+                launching = false; altitude = 0; velocity = 0; engineUsagePct = 0; fuelRemaining = fuelCapacity; smoke = [];
+                launchBtn.textContent = 'LAUNCH'; launchBtn.classList.remove('active'); updateHUD();
+            }
+        };
+
+        function updateHUD() {
+            const fuelPct = fuelCapacity > 0 ? (fuelRemaining / fuelCapacity) * 100 : 0;
+            hudAlt.textContent = Math.round(altitude) + ' m';
+            hudSpd.textContent = Math.round(velocity) + ' m/s';
+            hudFuel.textContent = Math.round(fuelPct) + '%';
+            hudFuelCap.textContent = Math.round(fuelRemaining) + '/' + fuelCapacity + ' L';
+            hudEngines.textContent = parts.engines + ' / ' + MAX_ENGINES;
+            hudEngUsage.textContent = Math.round(engineUsagePct) + '%';
+        }
+
+        function drawBackground(cameraY) {
+            const skyGrad = ctx.createLinearGradient(0,0,0,H);
+            skyGrad.addColorStop(0,'#040a14'); skyGrad.addColorStop(0.65,'#102033'); skyGrad.addColorStop(1,'#1d3247');
+            ctx.fillStyle = skyGrad; ctx.fillRect(0,0,W,H);
+            stars.forEach(s => {
+                const sy = (s.y + cameraY*0.15) % (H*0.9);
+                ctx.fillStyle = 'rgba(255,255,255,'+s.a+')'; ctx.beginPath(); ctx.arc(s.x,sy,s.r,0,Math.PI*2); ctx.fill();
+            });
+            const groundY = H - 105 + cameraY;
+            if (groundY < H + 200) {
+                ctx.fillStyle = '#1f2d2a'; ctx.beginPath(); ctx.moveTo(0,groundY+10);
+                ctx.quadraticCurveTo(W*0.3, groundY-22, W*0.65, groundY-6); ctx.quadraticCurveTo(W*0.85, groundY-20, W, groundY+4);
+                ctx.lineTo(W, H+250); ctx.lineTo(0, H+250); ctx.closePath(); ctx.fill();
+
+                const grassGrad = ctx.createLinearGradient(0,groundY,0,groundY+140);
+                grassGrad.addColorStop(0,'#3a4a2a'); grassGrad.addColorStop(1,'#1a2414');
+                ctx.fillStyle = grassGrad; ctx.fillRect(0,groundY,W,220);
+
+                const padW = Math.min(W*0.85, 180), padX = (W-padW)/2;
+                ctx.fillStyle = '#8b929a'; ctx.fillRect(padX, groundY-4, padW, 24);
+                ctx.fillStyle = '#6c727a'; ctx.fillRect(padX, groundY+16, padW, 6);
+                drawTruss(W/2-48, groundY-82, 12, 80); drawTruss(W/2+36, groundY-82, 12, 80);
+            }
+        }
+
+        function drawTruss(x, y, w, h) {
+            ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2; ctx.strokeRect(x,y,w,h);
+            const steps = 6, sh = h/steps; ctx.lineWidth = 1.2;
+            for(let i=0; i<steps; i++) {
+                ctx.beginPath(); ctx.moveTo(x, y+i*sh); ctx.lineTo(x+w, y+(i+1)*sh);
+                ctx.moveTo(x+w, y+i*sh); ctx.lineTo(x, y+(i+1)*sh); ctx.stroke();
+            }
+        }
+
+        function drawEngineNozzle(ex, currY, engH, engW, flameActive) {
+            if (flameActive) {
+                const flameH = (26 + Math.random()*24) * (0.4 + throttle*0.8);
+                const flameGrad = ctx.createLinearGradient(ex, currY, ex, currY+flameH);
+                flameGrad.addColorStop(0,'#fff7cc'); flameGrad.addColorStop(0.35,'#fbbf24'); flameGrad.addColorStop(0.7,'#f97316'); flameGrad.addColorStop(1,'rgba(239,68,68,0)');
+                ctx.fillStyle = flameGrad; ctx.beginPath(); ctx.moveTo(ex-engW*0.45, currY-4); ctx.lineTo(ex+engW*0.45, currY-4); ctx.lineTo(ex, currY+flameH); ctx.closePath(); ctx.fill();
+            }
+            const engGrad = ctx.createLinearGradient(ex-engW, currY-engH, ex+engW, currY-engH);
+            engGrad.addColorStop(0,'#2c353d'); engGrad.addColorStop(0.45,'#7c8691'); engGrad.addColorStop(1,'#232a30');
+            ctx.fillStyle = engGrad; ctx.beginPath();
+            ctx.moveTo(ex-engW*0.35, currY-engH); ctx.lineTo(ex+engW*0.35, currY-engH);
+            ctx.lineTo(ex+engW*0.65, currY); ctx.lineTo(ex-engW*0.65, currY); ctx.closePath(); ctx.fill();
+        }
+
+        function drawRocket(cx, baseY, shakeX) {
+            const rx = cx + shakeX, rw = 58;
+            let currY = baseY;
+
+            if (parts.engines > 0) {
+                const engH = 38, count = parts.engines;
+                const spacing = count === 1 ? 0 : Math.min(20, (rw+18)/(count-1));
+                const startX = rx - ((count-1)*spacing)/2;
+                const flameActive = launching && fuelRemaining > 0, engW = count>=4 ? 14 : 18;
+                for(let i=0; i<count; i++) drawEngineNozzle(startX + i*spacing, currY, engH, engW, flameActive);
+                currY -= engH;
+            }
+
+            const bodyBottom = currY;
+            const tankH = parts.tanks > 4 ? 38 : (parts.tanks > 2 ? 46 : 62);
+            for(let t=0; t<parts.tanks; t++) {
+                const ty = currY - tankH;
+                const bodyGrad = ctx.createLinearGradient(rx-rw/2, ty, rx+rw/2, ty);
+                bodyGrad.addColorStop(0,'#cbd5e1'); bodyGrad.addColorStop(0.35,'#f8fafc'); bodyGrad.addColorStop(0.75,'#e2e8f0'); bodyGrad.addColorStop(1,'#94a3b8');
+                ctx.fillStyle = bodyGrad; ctx.fillRect(rx-rw/2, ty, rw, tankH);
+                ctx.strokeStyle = '#64748b'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(rx-rw/2, ty); ctx.lineTo(rx+rw/2, ty); ctx.stroke();
+                if(t === 0 && parts.tanks > 0) {
+                    ctx.fillStyle = '#0f172a'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('FUEL', rx, ty+tankH/2+4);
+                }
+                currY = ty;
+            }
+
+            if (parts.fins && parts.tanks > 0) {
+                const finH = 38, finW = 24;
+                ctx.fillStyle = '#ef4444';
+                ctx.beginPath(); ctx.moveTo(rx-rw/2, bodyBottom-finH); ctx.lineTo(rx-rw/2-finW, bodyBottom+4); ctx.lineTo(rx-rw/2, bodyBottom); ctx.closePath(); ctx.fill();
+                ctx.beginPath(); ctx.moveTo(rx+rw/2, bodyBottom-finH); ctx.lineTo(rx+rw/2+finW, bodyBottom+4); ctx.lineTo(rx+rw/2, bodyBottom); ctx.closePath(); ctx.fill();
+            }
+
+            if (parts.nose) {
+                const noseH = 52;
+                const noseGrad = ctx.createLinearGradient(rx-rw/2, currY-noseH, rx+rw/2, currY);
+                noseGrad.addColorStop(0,'#b91c1c'); noseGrad.addColorStop(0.4,'#ef4444'); noseGrad.addColorStop(1,'#7f1d1d');
+                ctx.fillStyle = noseGrad; ctx.beginPath();
+                ctx.moveTo(rx-rw/2, currY); ctx.quadraticCurveTo(rx-rw*0.25, currY-noseH*0.65, rx, currY-noseH); ctx.quadraticCurveTo(rx+rw*0.25, currY-noseH*0.65, rx+rw/2, currY); ctx.closePath(); ctx.fill();
+            }
+        }
+
+        function updateSmoke(dt, rx, baseY) {
+            if (launching && fuelRemaining > 0 && parts.engines > 0) {
+                const count = Math.min(3, parts.engines);
+                for(let i=0; i<count; i++) {
+                    smoke.push({ x: rx + (Math.random()-0.5)*32, y: baseY + Math.random()*8, vx: (Math.random()-0.5)*28, vy: 30 + Math.random()*45, r: 8+Math.random()*10, life: 1 });
+                }
+            }
+            for(let i = smoke.length-1; i>=0; i--) {
+                const p = smoke[i]; p.x += p.vx*dt; p.y += p.vy*dt; p.r += 16*dt; p.life -= 1.2*dt;
+                if(p.life <= 0) smoke.splice(i,1);
+            }
+        }
+
+        function drawSmoke() {
+            smoke.forEach(p => {
+                ctx.fillStyle = 'rgba(226,232,240,'+(p.life*0.45)+')';
+                ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI*2); ctx.fill();
+            });
+        }
+
+        function loop(now) {
+            const dt = Math.min((now - lastTime)/1000, 0.05); lastTime = now;
+
+            if (launching) {
+                const hasFuel = fuelRemaining > 0 && parts.engines > 0;
+                const burnRate = parts.engines * BURN_PER_ENGINE * throttle;
+                const dryMassFactor = 1 + parts.tanks*0.14 + parts.engines*0.08;
+
+                if (hasFuel) {
+                    fuelRemaining = Math.max(0, fuelRemaining - burnRate*dt);
+                    engineUsagePct = throttle * 100;
+                    const accel =
