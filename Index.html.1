@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2D Rocket Simulator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #0c0f16;
+            color: #ffffff;
+            font-family: sans-serif;
+            display: flex;
+        }
+
+        /* Left Sidebar: Configurations */
+        #controls {
+            width: 280px;
+            background: #161b22;
+            border-right: 1px solid #30363d;
+            padding: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 10;
+            overflow-y: auto;
+        }
+
+        .control-group {
+            background: #21262d;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #30363d;
+        }
+
+        .control-group h3 {
+            margin: 0 0 8px 0;
+            font-size: 14px;
+            color: #8b949e;
+        }
+
+        .btn-row {
+            display: flex;
+            gap: 5px;
+            align-items: center;
+        }
+
+        button {
+            background-color: #238636;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        button:hover {
+            background-color: #2ea043;
+        }
+
+        button.danger {
+            background-color: #da3633;
+        }
+
+        button.danger:hover {
+            background-color: #f85149;
+        }
+
+        /* Center: Canvas Area */
+        #canvas-container {
+            flex-grow: 1;
+            position: relative;
+            background: radial-gradient(circle at center, #1b2230 0%, #0a0d14 100%);
+        }
+
+        #rocketCanvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Telemetry Overlay */
+        #telemetry {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(22, 27, 34, 0.85);
+            border: 1px solid #30363d;
+            padding: 15px;
+            border-radius: 8px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            pointer-events: none;
+            backdrop-filter: blur(5px);
+        }
+
+        .telemetry-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .telemetry-label {
+            font-size: 11px;
+            color: #8b949e;
+            text-transform: uppercase;
+        }
+
+        .telemetry-value {
+            font-size: 18px;
+            font-weight: bold;
+            color: #58a6ff;
+            font-family: monospace;
+        }
+
+        #flight-controls {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            display: flex;
+            gap: 10px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="controls">
+        <h2>Rocket Configurator</h2>
+
+        <div class="control-group">
+            <h3>Nose Cone</h3>
+            <div class="btn-row">
+                <button class="danger" onclick="removePart('noseCone')">Remove</button>
+                <button onclick="addPart('noseCone')">Add</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>Fuel Tank (Max 6)</h3>
+            <div class="btn-row">
+                <button class="danger" onclick="removePart('fuelTank')">-</button>
+                <span id="fuelTankCount" style="margin: 0 10px;">2 / 6</span>
+                <button onclick="addPart('fuelTank')">+</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>Engine (Max 5)</h3>
+            <div class="btn-row">
+                <button class="danger" onclick="removePart('engine')">-</button>
+                <span id="engineCount" style="margin: 0 10px;">2 / 5</span>
+                <button onclick="addPart('engine')">+</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>Stabilizer Fins</h3>
+            <div class="btn-row">
+                <button class="danger" onclick="removePart('fins')">Remove</button>
+                <button onclick="addPart('fins')">Add</button>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>Throttle</h3>
+            <input type="range" id="throttleInput" min="0" max="100" value="100" oninput="updateThrottle(this.value)">
+            <span id="throttleValue">100%</span>
+        </div>
+    </div>
+
+    <div id="canvas-container">
+        <canvas id="rocketCanvas"></canvas>
+
+        <div id="telemetry">
+            <div class="telemetry-item">
+                <span class="telemetry-label">Altitude</span>
+                <span class="telemetry-value" id="alt">0 m</span>
+            </div>
+            <div class="telemetry-item">
+                <span class="telemetry-label">Speed</span>
+                <span class="telemetry-value" id="speed">0 m/s</span>
+            </div>
+            <div class="telemetry-item">
+                <span class="telemetry-label">Fuel</span>
+                <span class="telemetry-value" id="fuel">100%</span>
+            </div>
+            <div class="telemetry-item">
+                <span class="telemetry-label">Engines</span>
+                <span class="telemetry-value" id="engines">2 / 5</span>
+            </div>
+        </div>
+
+        <div id="flight-controls">
+            <button id="launchBtn" onclick="toggleLaunch()">LAUNCH</button>
+            <button class="danger" onclick="resetFlight()">RESET</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('rocketCanvas');
+        const ctx = canvas.getContext('2d');
+
+        let width = canvas.width = canvas.parentElement.clientWidth;
+        let height = canvas.height = canvas.parentElement.clientHeight;
+
+        window.addEventListener('resize', () => {
+            width = canvas.width = canvas.parentElement.clientWidth;
+            height = canvas.height = canvas.parentElement.clientHeight;
+        });
+
+        // Rocket State
+        let rocket = {
+            hasNoseCone: true,
+            fuelTanks: 2,
+            engines: 2,
+            hasFins: true,
+            throttle: 1,
+            y: 0,
+            velocityY: 0,
+            isLaunched: false,
+            altitude: 0,
+            maxAltitude: 0
+        };
+
+        const MAX_TANKS = 6;
+        const MAX_ENGINES = 5;
+
+        function addPart(type) {
+            if (type === 'noseCone') rocket.hasNoseCone = true;
+            if (type === 'fins') rocket.hasFins = true;
+            if (type === 'fuelTank' && rocket.fuelTanks < MAX_TANKS) {
+                rocket.fuelTanks++;
+                document.getElementById('fuelTankCount').innerText = `${rocket.fuelTanks} / ${MAX_TANKS}`;
+            }
+            if (type === 'engine' && rocket.engines < MAX_ENGINES) {
+                rocket.engines++;
+                document.getElementById('engines').innerText = `${rocket.engines} / ${MAX_ENGINES}`;
+            }
+        }
+
+        function removePart(type) {
+            if (type === 'noseCone') rocket.hasNoseCone = false;
+            if (type === 'fins') rocket.hasFins = false;
+            if (type === 'fuelTank' && rocket.fuelTanks > 0) {
+                rocket.fuelTanks--;
+                document.getElementById('fuelTankCount').innerText = `${rocket.fuelTanks} / ${MAX_TANKS}`;
+            }
+            if (type === 'engine' && rocket.engines > 0) {
+                rocket.engines--;
+                document.getElementById('engines').innerText = `${rocket.engines} / ${MAX_ENGINES}`;
+            }
+        }
+
+        function updateThrottle(val) {
+            rocket.throttle = val / 100;
+            document.getElementById('throttleValue').innerText = `${val}%`;
+        }
+
+        function toggleLaunch() {
+            rocket.isLaunched = !rocket.isLaunched;
+            const btn = document.getElementById('launchBtn');
+            btn.innerText = rocket.isLaunched ? 'PAUSE' : 'LAUNCH';
+            btn.style.backgroundColor = rocket.isLaunched ? '#d29922' : '#238636';
+        }
+
+        function resetFlight() {
+            rocket.isLaunched = false;
+            rocket.y = 0;
+            rocket.velocityY = 0;
+            rocket.altitude = 0;
+            const btn = document.getElementById('launchBtn');
+            btn.innerText = 'LAUNCH';
+            btn.style.backgroundColor = '#238636';
+        }
+
+        function drawRocket(drawY, sizeScale = 1) {
+            ctx.save();
+            ctx.translate(width / 2, height - 120 - drawY);
+
+            const baseWidth = 40;
+            const sectionHeight = 40;
+
+            // Draw Fins
+            if (rocket.hasFins) {
+                ctx.fillStyle = '#ff7b72';
+                ctx.beginPath();
+                ctx.moveTo(-baseWidth / 2, 0);
+                ctx.lineTo(-baseWidth / 2 - 20, 20);
+                ctx.lineTo(-baseWidth / 2, -20);
+                ctx.fill();
+
+                ctx.beginPath();
+                ctx.moveTo(baseWidth / 2, 0);
+                ctx.lineTo(baseWidth / 2 + 20, 20);
+                ctx.lineTo(baseWidth / 2, -20);
+                ctx.fill();
+            }
+
+            // Draw Fuel Tanks
+            for (let i = 0; i < rocket.fuelTanks; i++) {
+                ctx.fillStyle = '#30363d';
+                ctx.strokeStyle = '#8b949e';
+                ctx.lineWidth = 2;
+                ctx.fillRect(-baseWidth / 2, -i * sectionHeight - sectionHeight, baseWidth, sectionHeight);
+                ctx.strokeRect(-baseWidth / 2, -i * sectionHeight - sectionHeight, baseWidth, sectionHeight);
+            }
+
+            // Calculate offset for next parts
+            const tankOffset = rocket.fuelTanks * sectionHeight;
+
+            // Draw Engines
+            ctx.fillStyle = '#8b949e';
+            for (let i = 0; i < rocket.engines; i++) {
+                const exWidth = 10;
+                ctx.fillRect(-exWidth / 2, tankOffset, exWidth, 15);
+            }
+
+            // Draw Nose Cone
+            if (rocket.hasNoseCone) {
+                ctx.fillStyle = '#ff7b72';
+                ctx.beginPath();
+                ctx.moveTo(-baseWidth / 2, -tankOffset);
+                ctx.lineTo(baseWidth / 2, -tankOffset);
+                ctx.lineTo(0, -tankOffset - 60);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            // Exhaust Flames
+            if (rocket.isLaunched && rocket.throttle > 0 && rocket.engines > 0) {
+                ctx.fillStyle = `rgba(255, 140, 0, ${0.8 + Math.random() * 0.2})`;
+                ctx.beginPath();
+                ctx.moveTo(-15, tankOffset + 15);
+                ctx.lineTo(15, tankOffset + 15);
+                ctx.lineTo(0, tankOffset + 40 + Math.random() * 30);
+                ctx.closePath();
+                ctx.fill();
+            }
+
+            ctx.restore();
+        }
+
+        function updatePhysics() {
+            if (rocket.isLaunched) {
+                const maxThrust = rocket.engines * 50;
+                const totalThrust = maxThrust * rocket.throttle;
+                rocket.velocityY += totalThrust * 0.05;
+                rocket.y += rocket.velocityY;
+                rocket.altitude += rocket.velocityY * 0.1;
+
+                if (rocket.y < 0) {
+                    rocket.y = 0;
+                    rocket.velocityY = 0;
+                }
+            }
+        }
+
+        function render() {
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw Ground Line
+            ctx.strokeStyle = '#30363d';
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.moveTo(0, height - 120);
+            ctx.lineTo(width, height - 120);
+            ctx.stroke();
+
+            // Ground texture grid
+            ctx.strokeStyle = '#21262d';
+            ctx.lineWidth = 1;
+            for (let x = 0; x < width; x += 50) {
+                ctx.beginPath();
+                ctx.moveTo(x, height - 120);
+                ctx.lineTo(x, height);
+                ctx.stroke();
+            }
+
+            updatePhysics();
+            drawRocket(rocket.y);
+
+            // Update Telemetry
+            document.getElementById('alt').innerText = `${Math.round(rocket.altitude)} m`;
+            document.getElementById('speed').innerText = `${Math.round(rocket.velocityY * 10)} m/s`;
+            document.getElementById('fuel').innerText = "100%"; // Simplified as per core stability
+            document.getElementById('engines').innerText = `${rocket.engines} / ${MAX_ENGINES}`;
+
+            requestAnimationFrame(render);
+        }
+
+        render();
+    </script>
+</body>
+</html>
