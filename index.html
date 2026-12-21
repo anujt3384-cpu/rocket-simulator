@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Solid 3D Aerospace CAD Studio</title>
+<title>3D Rocket CAD Studio</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-body { width: 100vw; height: 100vh; overflow: hidden; background: #07090e; color: #f8fafc; font-family: monospace; }
+body { width: 100vw; height: 100vh; overflow: hidden; background: #05070a; color: #f8fafc; font-family: monospace; }
 #canvas { width: 100%; height: 100%; display: block; }
 #hud { position: fixed; top: 16px; left: 16px; pointer-events: none; z-index: 10; display: flex; flex-direction: column; gap: 8px; }
-.metric { background: rgba(10, 15, 25, 0.9); border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 14px; border-radius: 6px; backdrop-filter: blur(8px); }
+.metric { background: rgba(10, 15, 25, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 14px; border-radius: 6px; backdrop-filter: blur(8px); }
 .label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
-.value { font-size: 16px; font-weight: bold; color: #38bdf8; }
-#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; flex-wrap: wrap; gap: 12px; background: rgba(10, 15, 25, 0.95); padding: 12px 18px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); align-items: center; justify-content: center; }
+.value { font-size: 15px; font-weight: bold; color: #38bdf8; }
+#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; flex-wrap: wrap; gap: 10px; background: rgba(10, 15, 25, 0.95); padding: 12px 18px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); align-items: center; justify-content: center; }
 .control-group { display: flex; flex-direction: column; gap: 4px; }
 .control-group label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
-input[type="range"] { width: 120px; accent-color: #38bdf8; cursor: pointer; }
-select, button { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 14px; border-radius: 4px; font-family: monospace; cursor: pointer; transition: all 0.2s; }
+input[type="range"] { width: 100px; accent-color: #38bdf8; cursor: pointer; }
+select, button { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 12px; border-radius: 4px; font-family: monospace; cursor: pointer; transition: all 0.2s; }
 button:hover { border-color: #38bdf8; }
 button.active { background: #0284c7; border-color: #38bdf8; }
 </style>
@@ -25,13 +25,13 @@ button.active { background: #0284c7; border-color: #38bdf8; }
 <canvas id="canvas"></canvas>
 <div id="hud">
   <div class="metric"><span class="label">ACTIVE MODEL</span><br><span class="value" id="modelLabel">ISRO LVM3-M3</span></div>
-  <div class="metric"><span class="label">AXIS ROTATION</span><br><span class="value" id="axes">X: 29° Y: 0°</span></div>
+  <div class="metric"><span class="label">AXIS ROTATION</span><br><span class="value" id="axes">X: 0° Y: 0°</span></div>
   <div class="metric"><span class="label">RENDER MODE</span><br><span class="value" id="modeVal">Solid Shaded</span></div>
 </div>
 <div id="controls">
   <div class="control-group">
     <label>Rocket Model</label>
-    <select id={rocketSelect}>
+    <select id="rocketSelect">
       <option value="lvm3">ISRO LVM3-M3</option>
       <option value="falcon9">SpaceX Falcon 9</option>
       <option value="starship">SpaceX Starship</option>
@@ -58,7 +58,6 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// Camera setup
 let rotX = 0.5, rotY = 0, rotZ = 0;
 let autoRotate = true;
 let wireframe = false;
@@ -94,7 +93,7 @@ document.getElementById('wireBtn').addEventListener('click', function() {
   this.classList.toggle('active', wireframe); 
   document.getElementById('modeVal').textContent = wireframe ? 'Wireframe' : 'Solid Shaded';
 });
-document.getElementById('resetBtn').addEventListener('click', () => { rotX = 0.5; rotY = 0; rotZ = 0; explodeAmount = 0; document.getElementById('explodeSlider').value = 0; buildModel(); });
+document.getElementById('resetBtn').addEventListener('click', () => { rotX = 0.3; rotY = 0; rotZ = 0; explodeAmount = 0; document.getElementById('explodeSlider').value = 0; buildModel(); });
 
 function rotatePoint(x, y, z, rx, ry, rz) {
   let cos = Math.cos(rx), sin = Math.sin(rx);
@@ -114,9 +113,9 @@ function rotatePoint(x, y, z, rx, ry, rz) {
 }
 
 function project(pt) {
-  const fov = 600;
-  const zOffset = 350;
-  const scale = fov / (pt.z + zOffset);
+  const fov = 550;
+  const zOffset = 450;
+  const scale = fov / Math.max(10, pt.z + zOffset);
   return {
     x: width / 2 + pt.x * scale,
     y: height / 2 + pt.y * scale,
@@ -127,67 +126,43 @@ function project(pt) {
 
 let faces = [];
 
-interface Face {
-  vertices: {x:number, y:number, z:number}[];
-  color: string;
-  z: number;
-}
-
-function buildModel() {
-  faces = [];
-  const slices = 16;
-  const e = explodeAmount;
-
-  if (currentModel === 'lvm3') {
-    // S200 Boosters
-    for (let side = -1; side <= 1; side += 2) {
-      addCapsule(-90 + e*50, 20 + e*50, 8, 8, slices, side*34, 0, '#e2e8f0');
+function addCylinder(baseY, heightVal, radius, slices, offsetX, offsetZ, hexColor) {
+  const stacks = 12;
+  const verts = [];
+  
+  for (let i = 0; i <= stacks; i++) {
+    const y = baseY + (i / stacks) * heightVal;
+    const ring = [];
+    for (let j = 0; j < slices; j++) {
+      const theta = (j / slices) * Math.PI * 2;
+      ring.push({
+        x: offsetX + Math.cos(theta) * radius,
+        y: y,
+        z: offsetZ + Math.sin(theta) * radius
+      });
     }
-    // L110 Core
-    addCapsule(-110 - e*30, 0, 25, 25, slices, 0, 0, '#38bdf8');
-    // C25 Cryo
-    addCapsule(10 + e*20, 80 + e*30, 22, 18, slices, 0, 0, '#f1f5f9');
-    // Avionics & Fairing
-    addCapsule(90 + e*70, 160 + e*80, 16, 10, slices, 0, 0, '#64748b');
-  } else if (currentModel === 'falcon9') {
-    // Stage 1
-    addCapsule(-130 - e*50, 0, 24, 24, slices, 0, 0, '#f8fafc');
-    // Grid fins
-    addBox(14, 0 - e*20, 0, 4, 8, 20, '#cbd5e1');
-    addBox(-14, 0 - e*20, 0, 4, 8, 20, '#cbd5e1');
-    // Interstage
-    addCapsule(5 + e*20, 25 + e*40, 22, 22, slices, 0, 0, '#0f172a');
-    // Stage 2
-    addCapsule(30 + e*60, 90 + e*80, 18, 18, slices, 0, 0, '#f8fafc');
-    // Fairing
-    addCapsule(95 + e*100, 145 + e*120, 18, 5, slices, 0, 0, '#38bdf8');
-  } else if (currentModel === 'starship') {
-    // Super Heavy & Ship
-    addCapsule(-140 - e*50, 60 + e*50, 28, 28, slices, 0, 0, '#94a3b8');
-    // Interstage Ring
-    addCapsule(65 + e*70, 80 + e*80, 28, 28, slices, 0, 0, '#0f172a');
-    // Ship Body & Nose
-    addCapsule(85 + e*100, 170 + e*130, 28, 6, slices, 0, 0, '#cbd5e1');
-  } else if (currentModel === 'saturnv') {
-    // S-IC
-    addCapsule(-150 - e*60, -20 - e*30, 32, 28, slices, 0, 0, '#e2e8f0');
-    // S-II
-    addCapsule(-10 - e*10, 60 + e*20, 28, 25, slices, 0, 0, '#3b82f6');
-    // S-IVB
-    addCapsule(70 + e*40, 120 + e*70, 25, 23, slices, 0, 0, '#f8fafc');
-    // CSM
-    addCapsule(125 + e*90, 175 + e*120, 18, 8, slices, 0, 0, '#dc2626');
+    verts.push(ring);
+  }
+
+  for (let i = 0; i < stacks; i++) {
+    for (let j = 0; j < slices; j++) {
+      const nextJ = (j + 1) % slices;
+      const v0 = verts[i][j];
+      const v1 = verts[i][nextJ];
+      const v2 = verts[i+1][nextJ];
+      const v3 = verts[i+1][j];
+      faces.push({ vertices: [v0, v1, v2, v3], color: hexColor, z: (v0.z + v1.z + v2.z + v3.z) / 4 });
+    }
   }
 }
 
-function addCapsule(botY, topY, botR, topR, slices, offsetX, offsetZ, hexColor) {
+function addCone(baseY, heightVal, radius, slices, offsetX, offsetZ, hexColor) {
   const stacks = 10;
   const verts = [];
   
   for (let i = 0; i <= stacks; i++) {
-    const t = i / stacks;
-    const y = botY + t * (topY - botY);
-    const r = botR + t * (topR - botR);
+    const y = baseY + (i / stacks) * heightVal;
+    const r = radius * (1 - i / stacks);
     const ring = [];
     for (let j = 0; j < slices; j++) {
       const theta = (j / slices) * Math.PI * 2;
@@ -200,7 +175,6 @@ function addCapsule(botY, topY, botR, topR, slices, offsetX, offsetZ, hexColor) 
     verts.push(ring);
   }
 
-  // Create quad faces
   for (let i = 0; i < stacks; i++) {
     for (let j = 0; j < slices; j++) {
       const nextJ = (j + 1) % slices;
@@ -211,33 +185,55 @@ function addCapsule(botY, topY, botR, topR, slices, offsetX, offsetZ, hexColor) 
       faces.push({ vertices: [v0, v1, v2, v3], color: hexColor, z: (v0.z + v1.z + v2.z + v3.z) / 4 });
     }
   }
-  
-  // Cap Bottom
-  if (botR > 0) {
-    const capVerts = verts[0];
-    const center = { x: offsetX, y: botY, z: offsetZ };
-    for(let j = 0; j < slices; j++) {
-      faces.push({ vertices: [center, capVerts[j], capVerts[(j+1)%slices]], color: hexColor, z: center.z });
-    }
-  }
 }
 
-function addBox(x, y, z, w, h, d, hexColor) {
-  const hw = w/2, hh = h/2, hd = d/2;
-  const v = [
-    {x: x-hw, y: y-hh, z: z-hd}, {x: x+hw, y: y-hh, z: z-hd},
-    {x: x+hw, y: y+hh, z: z-hd}, {x: x-hw, y: y+hh, z: z-hd},
-    {x: x-hw, y: y-hh, z: z+hd}, {x: x+hw, y: y-hh, z: z+hd},
-    {x: x+hw, y: y+hh, z: z+hd}, {x: x-hw, y: y+hh, z: z+hd}
-  ];
-  const f = [
-    [0,1,2,3], [1,5,6,2], [5,4,7,6], [4,0,3,7], [3,2,6,7], [4,5,1,0]
-  ];
-  f.forEach(idx => {
-    const vs = idx.map(i => v[i]);
-    const zAvg = vs.reduce((acc, c) => acc + c.z, 0) / 4;
-    faces.push({ vertices: vs, color: hexColor, z: zAvg });
-  });
+function buildModel() {
+  faces = [];
+  const slices = 20;
+  const e = explodeAmount;
+
+  if (currentModel === 'lvm3') {
+    // Left Booster
+    addCylinder(-150 - e*30, 260, 18, slices, -40, 0, '#94a3b8');
+    addCone(110 - e*30, 40, 18, slices, -40, 0, '#cbd5e1');
+    // Right Booster
+    addCylinder(-150 - e*30, 260, 18, slices, 40, 0, '#94a3b8');
+    addCone(110 - e*30, 40, 18, slices, 40, 0, '#cbd5e1');
+    // Core Engine Stage
+    addCylinder(-180, 240, 24, slices, 0, 0, '#38bdf8');
+    // Upper stage
+    addCylinder(60 + e*50, 60, 22, slices, 0, 0, '#f1f5f9');
+    // Fairing
+    addCone(120 + e*90, 80, 22, slices, 0, 0, '#64748b');
+  } else if (currentModel === 'falcon9') {
+    // First Stage
+    addCylinder(-160, 240, 22, slices, 0, 0, '#e2e8f0');
+    // Interstage
+    addCylinder(80 + e*30, 30, 20, slices, 0, 0, '#334155');
+    // Second Stage
+    addCylinder(110 + e*60, 100, 18, slices, 0, 0, '#f8fafc');
+    // Payload Fairing
+    addCone(210 + e*90, 60, 18, slices, 0, 0, '#38bdf8');
+  } else if (currentModel === 'starship') {
+    // Super Heavy
+    addCylinder(-180, 220, 28, slices, 0, 0, '#cbd5e1');
+    // Interstage
+    addCylinder(40 + e*40, 25, 28, slices, 0, 0, '#475569');
+    // Starship Body
+    addCylinder(65 + e*70, 120, 26, slices, 0, 0, '#f1f5f9');
+    // Nose Cone
+    addCone(185 + e*120, 50, 26, slices, 0, 0, '#cbd5e1');
+  } else if (currentModel === 'saturnv') {
+    // S-IC
+    addCylinder(-180, 160, 32, slices, 0, 0, '#e2e8f0');
+    // S-II
+    addCylinder(-20 + e*40, 120, 28, slices, 0, 0, '#0284c7');
+    // S-IVB
+    addCylinder(100 + e*70, 90, 24, slices, 0, 0, '#f8fafc');
+    // CSM / Fairing
+    addCylinder(190 + e*100, 40, 20, slices, 0, 0, '#94a3b8');
+    addCone(230 + e*120, 40, 20, slices, 0, 0, '#ef4444');
+  }
 }
 
 buildModel();
@@ -247,32 +243,24 @@ function parseColor(hex) {
   return { R: (num >> 16) & 255, G: (num >> 8) & 255, B: num & 255 };
 }
 
-function hexToRgba(hex, alpha) {
-  const c = parseColor(hex);
-  return `rgba(${c.R}, ${c.G}, ${c.B}, ${alpha})`;
-}
-
 function render() {
-  ctx.fillStyle = '#07090e';
+  ctx.fillStyle = '#05070a';
   ctx.fillRect(0, 0, width, height);
 
-  if (autoRotate) rotY += 0.008;
+  if (autoRotate) rotY += 0.005;
 
   document.getElementById('axes').textContent = 
-    'X: ' + Math.round(rotX * 180 / Math.PI) % 360 + '° ' +
+    'X: ' + Math.round(rotX * 180 / Math.PI) + '° ' +
     'Y: ' + Math.round(rotY * 180 / Math.PI) % 360 + '°';
 
-  // Transform all vertices
   const projectedFaces = faces.map(f => {
     const projVerts = f.vertices.map(v => {
       const r = rotatePoint(v.x, v.y, v.z, rotX, rotY, rotZ);
       return project(r);
     });
     
-    // Calculate face Z center for sorting (Painter's algorithm)
     const avgZ = projVerts.reduce((sum, p) => sum + p.z, 0) / projVerts.length;
     
-    // Simple Lighting (Face normal dot product with directional light)
     const v0 = projVerts[0], v1 = projVerts[1], v2 = projVerts[2];
     const edge1 = { x: v1.x - v0.x, y: v1.y - v0.y, z: v1.z - v0.z };
     const edge2 = { x: v2.x - v0.x, y: v2.y - v0.y, z: v2.z - v0.z };
@@ -284,16 +272,15 @@ function render() {
     const len = Math.sqrt(normal.x*normal.x + normal.y*normal.y + normal.z*normal.z) || 1;
     const nx = normal.x/len, ny = normal.y/len, nz = normal.z/len;
     
-    // Light source coming from top-right-front
-    const dot = Math.max(0.2, (nx*0.5 + ny*0.5 + nz*0.7));
+    const dot = Math.max(0.2, (nx*0.3 + ny*0.4 + nz*0.8));
 
     return { verts: projVerts, color: f.color, z: avgZ, light: dot };
   });
 
-  // Painter's algorithm: Back-to-front sorting
   projectedFaces.sort((a, b) => a.z - b.z);
 
   projectedFaces.forEach(f => {
+    if (f.verts.some(v => v.scale <= 0)) return;
     ctx.beginPath();
     f.verts.forEach((v, idx) => {
       if (idx === 0) ctx.moveTo(v.x, v.y);
@@ -307,15 +294,14 @@ function render() {
       ctx.stroke();
     } else {
       const c = parseColor(f.color);
-      // Apply lighting
       const r = Math.min(255, Math.floor(c.R * f.light));
       const g = Math.min(255, Math.floor(c.G * f.light));
       const b = Math.min(255, Math.floor(c.B * f.light));
       
       ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
       ctx.fill();
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 0.2;
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+      ctx.lineWidth = 0.5;
       ctx.stroke();
     }
   });
