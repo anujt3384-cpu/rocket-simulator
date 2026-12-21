@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>True 3D Aerospace CAD Studio</title>
+<title>4-Rocket 3D CAD Studio</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
 body { width: 100vw; height: 100vh; overflow: hidden; background: #030712; color: #f8fafc; font-family: monospace; }
@@ -12,18 +12,25 @@ body { width: 100vw; height: 100vh; overflow: hidden; background: #030712; color
 .metric { background: rgba(8, 15, 30, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 14px; border-radius: 6px; backdrop-filter: blur(8px); }
 .label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
 .value { font-size: 16px; font-weight: bold; color: #38bdf8; }
-#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 8px; background: rgba(8, 15, 30, 0.9); padding: 10px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); }
-button { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 14px; border-radius: 4px; font-family: monospace; cursor: pointer; transition: all 0.2s; }
+#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; flex-wrap: wrap; gap: 8px; background: rgba(8, 15, 30, 0.9); padding: 10px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); justify-content: center; }
+button, select { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 14px; border-radius: 4px; font-family: monospace; cursor: pointer; transition: all 0.2s; }
 button.active { background: #0284c7; border-color: #38bdf8; }
 </style>
 </head>
 <body>
 <canvas id="canvas"></canvas>
 <div id="hud">
+  <div class="metric"><span class="label">ACTIVE MODEL</span><br><span class="value" id="modelLabel">ISRO LVM3-M3</span></div>
   <div class="metric"><span class="label">AXIS ROTATION</span><br><span class="value" id="axes">X: 0° Y: 0°</span></div>
   <div class="metric"><span class="label">MESH COUNT</span><br><span class="value" id="count">Vertices: 0</span></div>
 </div>
 <div id="controls">
+  <select id="rocketSelect">
+    <option value="lvm3">ISRO LVM3-M3</option>
+    <option value="falcon9">SpaceX Falcon 9</option>
+    <option value="starship">SpaceX Starship</option>
+    <option value="saturnv">NASA Saturn V</option>
+  </select>
   <button id="rotBtn" class="active">AUTO ROTATE</button>
   <button id="wireBtn">WIREFRAME</button>
   <button id="resetBtn">CENTER MODEL</button>
@@ -40,12 +47,12 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// Camera and rotation state
 let rotX = 0.5, rotY = 0, rotZ = 0;
 let autoRotate = true;
 let wireframe = false;
 let isDragging = false;
 let lastX, lastY;
+let currentModel = 'lvm3';
 
 window.addEventListener('mousedown', e => { isDragging = true; lastX = e.clientX; lastY = e.clientY; autoRotate = false; document.getElementById('rotBtn').classList.remove('active'); });
 window.addEventListener('mousemove', e => {
@@ -57,25 +64,26 @@ window.addEventListener('mousemove', e => {
 });
 window.addEventListener('mouseup', () => isDragging = false);
 
-document.getElementById('rotBtn').addEventListener('click', () => { autoRotate = !autoRotate; this.classList.toggle('active', autoRotate); });
-document.getElementById('wireBtn').addEventListener('click', () => { wireframe = !wireframe; this.classList.toggle('active', wireframe); });
+document.getElementById('rocketSelect').addEventListener('change', e => {
+  currentModel = e.target.value;
+  document.getElementById('modelLabel').textContent = e.target.options[e.target.selectedIndex].text;
+  buildRocketMesh();
+});
+document.getElementById('rotBtn').addEventListener('click', function() { autoRotate = !autoRotate; this.classList.toggle('active', autoRotate); });
+document.getElementById('wireBtn').addEventListener('click', function() { wireframe = !wireframe; this.classList.toggle('active', wireframe); });
 document.getElementById('resetBtn').addEventListener('click', () => { rotX = 0.5; rotY = 0; rotZ = 0; });
 
-// 3D Point transformation matrix
 function rotatePoint(x, y, z, rx, ry, rz) {
-  // Rotate X
   let cos = Math.cos(rx), sin = Math.sin(rx);
   let y1 = y * cos - z * sin;
   let z1 = y * sin + z * cos;
   y = y1; z = z1;
 
-  // Rotate Y
   cos = Math.cos(ry); sin = Math.sin(ry);
   let x1 = x * cos + z * sin;
   z1 = -x * sin + z * cos;
   x = x1; z = z1;
 
-  // Rotate Z
   cos = Math.cos(rz); sin = Math.sin(rz);
   x1 = x * cos - y * sin;
   y1 = x * sin + y * cos;
@@ -93,49 +101,96 @@ function project(pt) {
   };
 }
 
-// Generate cylinder mesh with radial caps
+let rocketGeometry = [];
+let sliceCounts = [];
+
 function buildRocketMesh() {
-  const stacks = 16;
+  rocketGeometry = [];
+  sliceCounts = [];
   const slices = 16;
-  const vertices = [];
-  const indices = [];
 
-  // 1. Nose Cone
-  const coneRadius = 15;
-  const coneHeight = 60;
-  for (let i = 0; i <= slices; i++) {
-    const theta = (i / slices) * Math.PI * 2;
-    vertices.push({ x: Math.cos(theta) * coneRadius, y: coneHeight, z: Math.sin(theta) * coneRadius });
-  }
-  vertices.push({ x: 0, y: coneHeight + 25, z: 0 }); // Tip
+  if (currentModel === 'lvm3') {
+    // Stage 1 (Core) + S200 Boosters
+    addCylinderSegment(0, -100, 26, 26, slices);
+    addCylinderSegment(-100, 0, 22, 26, slices); // Interstage
+    addCylinderSegment(0, 70, 22, 18, slices); // Cryo Stage
+    addCylinderSegment(70, 110, 15, 15, slices); // Avionics
+    addConeSegment(110, 60, 15, slices); // Payload Fairing
 
-  // 2. Main Stage Body
-  const stageRadius = 25;
-  const stageTop = 20;
-  const stageBottom = -140;
-  for (let i = 0; i <= stacks; i++) {
-    const y = stageBottom + (i / stacks) * (stageTop - stageBottom);
-    for (let j = 0; j < slices; j++) {
-      const theta = (j / slices) * Math.PI * 2;
-      vertices.push({ x: Math.cos(theta) * stageRadius, y: y, z: Math.sin(theta) * stageRadius });
+    // S200 Boosters (Left & Right)
+    for (let side = -1; side <= 1; side += 2) {
+      addCylinderSegment(-90, 10, 8, 8, slices, side * 34, 0);
+      addConeSegment(10, 30, 8, slices, side * 34, 0);
     }
+  } else if (currentModel === 'falcon9') {
+    // Octaweb + Main Stage + Interstage + Stage 2 + Fairing
+    addCylinderSegment(-140, 20, 24, 24, slices); // Stage 1
+    addCylinderSegment(20, 40, 22, 22, slices); // Interstage
+    addCylinderSegment(40, 100, 18, 18, slices); // Stage 2
+    addConeSegment(100, 50, 18, slices); // Fairing
+    // Grid fins
+    addBox(12, 90, 8, 4, 30, slices);
+    addBox(-12, 90, 8, 4, 30, slices);
+  } else if (currentModel === 'starship') {
+    // Single massive cylinder + Interstage ring + Nose cone
+    addCylinderSegment(-140, 80, 28, 28, slices); // Booster + Ship
+    addConeSegment(80, 70, 28, slices); // Ogive nose cone
+    // Grid fins at top
+    addBox(15, 130, 12, 6, 40, slices);
+    addBox(-15, 130, 12, 6, 40, slices);
+  } else if (currentModel === 'saturnv') {
+    // S-IC -> S-II -> S-IVB -> IU -> LEM -> CSM
+    addCylinderSegment(-160, -40, 32, 28, slices); // S-IC
+    addCylinderSegment(-40, 60, 28, 25, slices); // S-II
+    addCylinderSegment(60, 110, 25, 25, slices); // S-IVB
+    addCylinderSegment(110, 120, 24, 24, slices); // IU
+    addConeSegment(120, 50, 24, slices); // LEM adapter & CSM
   }
 
-  // 3. Engine Nozzle
-  const nozRadius = 12;
-  const nozTop = -140;
-  const nozBottom = -170;
-  for (let j = 0; j < slices; j++) {
-    const theta = (j / slices) * Math.PI * 2;
-    vertices.push({ x: Math.cos(theta) * nozRadius, y: nozTop, z: Math.sin(theta) * nozRadius });
-    vertices.push({ x: Math.cos(theta) * (nozRadius * 1.4), y: nozBottom, z: Math.sin(theta) * (nozRadius * 1.4) });
-  }
-
-  return vertices;
+  document.getElementById('count').textContent = 'Vertices: ' + rocketGeometry.length;
 }
 
-const rocketGeometry = buildRocketMesh();
-document.getElementById('count').textContent = 'Vertices: ' + rocketGeometry.length;
+function addCylinderSegment(bottomY, topY, bottomR, topR, slices, offsetX = 0, offsetZ = 0) {
+  const stacks = 10;
+  for (let i = 0; i <= stacks; i++) {
+    const t = i / stacks;
+    const y = bottomY + t * (topY - bottomY);
+    const r = bottomR + t * (topR - bottomR);
+    for (let j = 0; j < slices; j++) {
+      const theta = (j / slices) * Math.PI * 2;
+      rocketGeometry.push({ x: offsetX + Math.cos(theta) * r, y: y, z: offsetZ + Math.sin(theta) * r });
+    }
+  }
+  sliceCounts.push(slices);
+}
+
+function addConeSegment(baseY, height, baseR, slices, offsetX = 0, offsetZ = 0) {
+  const steps = 8;
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const y = baseY + t * height;
+    const r = baseR * (1 - t * 0.95);
+    for (let j = 0; j < slices; j++) {
+      const theta = (j / slices) * Math.PI * 2;
+      rocketGeometry.push({ x: offsetX + Math.cos(theta) * r, y: y, z: offsetZ + Math.sin(theta) * r });
+    }
+  }
+  sliceCounts.push(slices);
+}
+
+function addBox(x, y, z, w, h, slices) {
+  rocketGeometry.push({ x: x - w, y: y, z: z - w });
+  rocketGeometry.push({ x: x + w, y: y, z: z - w });
+  rocketGeometry.push({ x: x + w, y: y, z: z + w });
+  rocketGeometry.push({ x: x - w, y: y, z: z + w });
+  rocketGeometry.push({ x: x - w, y: y + h, z: z - w });
+  rocketGeometry.push({ x: x + w, y: y + h, z: z - w });
+  rocketGeometry.push({ x: x + w, y: y + h, z: z + w });
+  rocketGeometry.push({ x: x - w, y: y + h, z: z + w });
+  sliceCounts.push(4);
+}
+
+buildRocketMesh();
 
 function render() {
   ctx.fillStyle = '#030712';
@@ -144,8 +199,8 @@ function render() {
   if (autoRotate) rotY += 0.01;
 
   document.getElementById('axes').textContent = 
-    'X: ' + Math.toDegrees(rotX).toFixed(0) + '° ' +
-    'Y: ' + Math.toDegrees(rotY).toFixed(0) + '°';
+    'X: ' + Math.round(rotX * 180 / Math.PI) % 360 + '° ' +
+    'Y: ' + Math.round(rotY * 180 / Math.PI) % 360 + '°';
 
   const transformed = rocketGeometry.map(pt => {
     const r = rotatePoint(pt.x, pt.y, pt.z, rotX, rotY, rotZ);
@@ -156,26 +211,50 @@ function render() {
   ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
   ctx.lineWidth = wireframe ? 1.2 : 0.8;
 
-  // Draw wireframe structural rings along Y
-  const sliceCount = 16;
-  for (let i = 0; i < transformed.length - sliceCount; i += sliceCount) {
-    if (wireframe || i > transformed.length - sliceCount * 4) {
-      ctx.beginPath();
-      for (let j = 0; j <= sliceCount; j++) {
-        const pt = transformed[i + (j % sliceCount)];
-        if (j === 0) ctx.moveTo(pt.x, pt.y);
-        else ctx.lineTo(pt.x, pt.y);
+  let offset = 0;
+  for (const slices of sliceCounts) {
+    if (slices === 4) {
+      if (offset + 7 < transformed.length) {
+        ctx.beginPath();
+        drawRectFace(ctx, transformed[offset], transformed[offset+1], transformed[offset+5], transformed[offset+4]);
+        ctx.stroke();
       }
-      ctx.closePath();
-      ctx.stroke();
-      if (!wireframe) ctx.fill();
+      offset += 8;
+      continue;
     }
+    const stacks = Math.floor(slices / 2);
+    for (let i = 0; i < slices; i++) {
+      for (let j = 0; j < stacks; j++) {
+        const idx1 = offset + j * slices + i;
+        const idx2 = offset + j * slices + ((i + 1) % slices);
+        const idx3 = offset + (j + 1) * slices + ((i + 1) % slices);
+        const idx4 = offset + (j + 1) * slices + i;
+
+        if (idx4 < transformed.length) {
+          ctx.beginPath();
+          ctx.moveTo(transformed[idx1].x, transformed[idx1].y);
+          ctx.lineTo(transformed[idx2].x, transformed[idx2].y);
+          ctx.lineTo(transformed[idx3].x, transformed[idx3].y);
+          ctx.lineTo(transformed[idx4].x, transformed[idx4].y);
+          ctx.closePath();
+          ctx.stroke();
+          if (!wireframe) ctx.fill();
+        }
+      }
+    }
+    offset += (slices + 1) * slices;
   }
 
   requestAnimationFrame(render);
 }
 
-Math.toDegrees = r => r * (180 / Math.PI);
+function drawRectFace(ctx, p1, p2, p3, p4) {
+  ctx.moveTo(p1.x, p1.y);
+  ctx.lineTo(p2.x, p2.y);
+  ctx.lineTo(p3.x, p3.y);
+  ctx.lineTo(p4.x, p4.y);
+  ctx.closePath();
+}
 
 render();
 </script>
