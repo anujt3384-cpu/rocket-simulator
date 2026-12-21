@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>3D Rocket CAD Studio</title>
+<title>Solid 3D Aerospace CAD Studio</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-body { width: 100vw; height: 100vh; overflow: hidden; background: #05070a; color: #f8fafc; font-family: monospace; }
+body { width: 100vw; height: 100vh; overflow: hidden; background: #07090e; color: #f8fafc; font-family: monospace; }
 #canvas { width: 100%; height: 100%; display: block; }
 #hud { position: fixed; top: 16px; left: 16px; pointer-events: none; z-index: 10; display: flex; flex-direction: column; gap: 8px; }
-.metric { background: rgba(10, 15, 25, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 14px; border-radius: 6px; backdrop-filter: blur(8px); }
+.metric { background: rgba(10, 15, 25, 0.9); border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 14px; border-radius: 6px; backdrop-filter: blur(8px); }
 .label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
-.value { font-size: 15px; font-weight: bold; color: #38bdf8; }
-#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; flex-wrap: wrap; gap: 10px; background: rgba(10, 15, 25, 0.95); padding: 12px 18px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); align-items: center; justify-content: center; }
+.value { font-size: 16px; font-weight: bold; color: #38bdf8; }
+#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; flex-wrap: wrap; gap: 12px; background: rgba(10, 15, 25, 0.95); padding: 12px 18px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); align-items: center; justify-content: center; }
 .control-group { display: flex; flex-direction: column; gap: 4px; }
 .control-group label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
-input[type="range"] { width: 100px; accent-color: #38bdf8; cursor: pointer; }
-select, button { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 12px; border-radius: 4px; font-family: monospace; cursor: pointer; transition: all 0.2s; }
+input[type="range"] { width: 120px; accent-color: #38bdf8; cursor: pointer; }
+select, button { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 14px; border-radius: 4px; font-family: monospace; cursor: pointer; transition: all 0.2s; }
 button:hover { border-color: #38bdf8; }
 button.active { background: #0284c7; border-color: #38bdf8; }
 </style>
@@ -24,7 +24,7 @@ button.active { background: #0284c7; border-color: #38bdf8; }
 <body>
 <canvas id="canvas"></canvas>
 <div id="hud">
-  <div class="metric"><span class="label">ACTIVE MODEL</span><br><span class="value" id="modelLabel">ISRO LVM3-M3</span></div>
+  <div class="metric"><span class="label">ACTIVE MODEL</span><br><span class="value" id="modelLabel">ISRO LVM3</span></div>
   <div class="metric"><span class="label">AXIS ROTATION</span><br><span class="value" id="axes">X: 0° Y: 0°</span></div>
   <div class="metric"><span class="label">RENDER MODE</span><br><span class="value" id="modeVal">Solid Shaded</span></div>
 </div>
@@ -93,7 +93,7 @@ document.getElementById('wireBtn').addEventListener('click', function() {
   this.classList.toggle('active', wireframe); 
   document.getElementById('modeVal').textContent = wireframe ? 'Wireframe' : 'Solid Shaded';
 });
-document.getElementById('resetBtn').addEventListener('click', () => { rotX = 0.3; rotY = 0; rotZ = 0; explodeAmount = 0; document.getElementById('explodeSlider').value = 0; buildModel(); });
+document.getElementById('resetBtn').addEventListener('click', () => { rotX = 0.5; rotY = 0; rotZ = 0; explodeAmount = 0; document.getElementById('explodeSlider').value = 0; buildModel(); });
 
 function rotatePoint(x, y, z, rx, ry, rz) {
   let cos = Math.cos(rx), sin = Math.sin(rx);
@@ -113,12 +113,12 @@ function rotatePoint(x, y, z, rx, ry, rz) {
 }
 
 function project(pt) {
-  const fov = 550;
-  const zOffset = 450;
-  const scale = fov / Math.max(10, pt.z + zOffset);
+  const fov = 400;
+  const zOffset = 300;
+  const scale = fov / Math.max(50, pt.z + zOffset);
   return {
     x: width / 2 + pt.x * scale,
-    y: height / 2 + pt.y * scale,
+    y: height / 2 - pt.y * scale, // Y-up coordinate system
     z: pt.z,
     scale: scale
   };
@@ -126,19 +126,50 @@ function project(pt) {
 
 let faces = [];
 
-function addCylinder(baseY, heightVal, radius, slices, offsetX, offsetZ, hexColor) {
+function buildModel() {
+  faces = [];
+  const slices = 20;
+  const e = explodeAmount;
+
+  if (currentModel === 'lvm3') {
+    addCylinder(-150 - e*40, 260, 18, slices, -40, '#cbd5e1');
+    addCone(110 - e*40, 40, 18, slices, -40, '#94a3b8');
+    addCylinder(-150 - e*40, 260, 18, slices, 40, '#cbd5e1');
+    addCone(110 - e*40, 40, 18, slices, 40, '#94a3b8');
+    addCylinder(-180, 240, 24, slices, 0, '#38bdf8');
+    addCylinder(60 + e*50, 60, 22, slices, 0, '#f1f5f9');
+    addCone(120 + e*90, 80, 22, slices, 0, '#64748b');
+  } else if (currentModel === 'falcon9') {
+    addCylinder(-160, 240, 22, slices, 0, '#f8fafc');
+    addCylinder(80 + e*30, 30, 20, slices, 0, '#334155');
+    addCylinder(110 + e*60, 100, 18, slices, 0, '#f8fafc');
+    addCone(210 + e*90, 60, 18, slices, 0, '#38bdf8');
+  } else if (currentModel === 'starship') {
+    addCylinder(-180, 220, 28, slices, 0, '#cbd5e1');
+    addCylinder(40 + e*40, 25, 28, slices, 0, '#475569');
+    addCylinder(65 + e*70, 120, 26, slices, 0, '#f1f5f9');
+    addCone(185 + e*120, 50, 26, slices, 0, '#cbd5e1');
+  } else if (currentModel === 'saturnv') {
+    addCylinder(-180, 160, 32, slices, 0, '#e2e8f0');
+    addCylinder(-20 + e*40, 120, 28, slices, 0, '#0284c7');
+    addCylinder(100 + e*70, 90, 24, slices, 0, '#f8fafc');
+    addCylinder(190 + e*100, 40, 20, slices, 0, '#94a3b8');
+    addCone(230 + e*120, 40, 20, slices, 0, '#ef4444');
+  }
+}
+
+function addCylinder(baseY, heightVal, radius, slices, offset, hexColor) {
   const stacks = 12;
   const verts = [];
-  
   for (let i = 0; i <= stacks; i++) {
     const y = baseY + (i / stacks) * heightVal;
     const ring = [];
     for (let j = 0; j < slices; j++) {
       const theta = (j / slices) * Math.PI * 2;
       ring.push({
-        x: offsetX + Math.cos(theta) * radius,
+        x: offset + Math.cos(theta) * radius,
         y: y,
-        z: offsetZ + Math.sin(theta) * radius
+        z: Math.sin(theta) * radius
       });
     }
     verts.push(ring);
@@ -151,15 +182,14 @@ function addCylinder(baseY, heightVal, radius, slices, offsetX, offsetZ, hexColo
       const v1 = verts[i][nextJ];
       const v2 = verts[i+1][nextJ];
       const v3 = verts[i+1][j];
-      faces.push({ vertices: [v0, v1, v2, v3], color: hexColor, z: (v0.z + v1.z + v2.z + v3.z) / 4 });
+      faces.push({ vertices: [v0, v1, v2, v3], color: hexColor });
     }
   }
 }
 
-function addCone(baseY, heightVal, radius, slices, offsetX, offsetZ, hexColor) {
+function addCone(baseY, heightVal, radius, slices, offset, hexColor) {
   const stacks = 10;
   const verts = [];
-  
   for (let i = 0; i <= stacks; i++) {
     const y = baseY + (i / stacks) * heightVal;
     const r = radius * (1 - i / stacks);
@@ -167,9 +197,9 @@ function addCone(baseY, heightVal, radius, slices, offsetX, offsetZ, hexColor) {
     for (let j = 0; j < slices; j++) {
       const theta = (j / slices) * Math.PI * 2;
       ring.push({
-        x: offsetX + Math.cos(theta) * r,
+        x: offset + Math.cos(theta) * r,
         y: y,
-        z: offsetZ + Math.sin(theta) * r
+        z: Math.sin(theta) * r
       });
     }
     verts.push(ring);
@@ -182,57 +212,8 @@ function addCone(baseY, heightVal, radius, slices, offsetX, offsetZ, hexColor) {
       const v1 = verts[i][nextJ];
       const v2 = verts[i+1][nextJ];
       const v3 = verts[i+1][j];
-      faces.push({ vertices: [v0, v1, v2, v3], color: hexColor, z: (v0.z + v1.z + v2.z + v3.z) / 4 });
+      faces.push({ vertices: [v0, v1, v2, v3], color: hexColor });
     }
-  }
-}
-
-function buildModel() {
-  faces = [];
-  const slices = 20;
-  const e = explodeAmount;
-
-  if (currentModel === 'lvm3') {
-    // Left Booster
-    addCylinder(-150 - e*30, 260, 18, slices, -40, 0, '#94a3b8');
-    addCone(110 - e*30, 40, 18, slices, -40, 0, '#cbd5e1');
-    // Right Booster
-    addCylinder(-150 - e*30, 260, 18, slices, 40, 0, '#94a3b8');
-    addCone(110 - e*30, 40, 18, slices, 40, 0, '#cbd5e1');
-    // Core Engine Stage
-    addCylinder(-180, 240, 24, slices, 0, 0, '#38bdf8');
-    // Upper stage
-    addCylinder(60 + e*50, 60, 22, slices, 0, 0, '#f1f5f9');
-    // Fairing
-    addCone(120 + e*90, 80, 22, slices, 0, 0, '#64748b');
-  } else if (currentModel === 'falcon9') {
-    // First Stage
-    addCylinder(-160, 240, 22, slices, 0, 0, '#e2e8f0');
-    // Interstage
-    addCylinder(80 + e*30, 30, 20, slices, 0, 0, '#334155');
-    // Second Stage
-    addCylinder(110 + e*60, 100, 18, slices, 0, 0, '#f8fafc');
-    // Payload Fairing
-    addCone(210 + e*90, 60, 18, slices, 0, 0, '#38bdf8');
-  } else if (currentModel === 'starship') {
-    // Super Heavy
-    addCylinder(-180, 220, 28, slices, 0, 0, '#cbd5e1');
-    // Interstage
-    addCylinder(40 + e*40, 25, 28, slices, 0, 0, '#475569');
-    // Starship Body
-    addCylinder(65 + e*70, 120, 26, slices, 0, 0, '#f1f5f9');
-    // Nose Cone
-    addCone(185 + e*120, 50, 26, slices, 0, 0, '#cbd5e1');
-  } else if (currentModel === 'saturnv') {
-    // S-IC
-    addCylinder(-180, 160, 32, slices, 0, 0, '#e2e8f0');
-    // S-II
-    addCylinder(-20 + e*40, 120, 28, slices, 0, 0, '#0284c7');
-    // S-IVB
-    addCylinder(100 + e*70, 90, 24, slices, 0, 0, '#f8fafc');
-    // CSM / Fairing
-    addCylinder(190 + e*100, 40, 20, slices, 0, 0, '#94a3b8');
-    addCone(230 + e*120, 40, 20, slices, 0, 0, '#ef4444');
   }
 }
 
@@ -244,43 +225,23 @@ function parseColor(hex) {
 }
 
 function render() {
-  ctx.fillStyle = '#05070a';
+  ctx.fillStyle = '#07090e';
   ctx.fillRect(0, 0, width, height);
 
   if (autoRotate) rotY += 0.005;
 
   document.getElementById('axes').textContent = 
-    'X: ' + Math.round(rotX * 180 / Math.PI) + '° ' +
+    'X: ' + Math.round(rotX * 180 / Math.PI) % 360 + '° ' +
     'Y: ' + Math.round(rotY * 180 / Math.PI) % 360 + '°';
 
-  const projectedFaces = faces.map(f => {
-    const projVerts = f.vertices.map(v => {
-      const r = rotatePoint(v.x, v.y, v.z, rotX, rotY, rotZ);
-      return project(r);
-    });
-    
+  // Back-to-face depth sorting for painting polygons
+  const sortedFaces = faces.map(f => {
+    const projVerts = f.vertices.map(v => project(rotatePoint(v.x, v.y, v.z, rotX, rotY, rotZ)));
     const avgZ = projVerts.reduce((sum, p) => sum + p.z, 0) / projVerts.length;
-    
-    const v0 = projVerts[0], v1 = projVerts[1], v2 = projVerts[2];
-    const edge1 = { x: v1.x - v0.x, y: v1.y - v0.y, z: v1.z - v0.z };
-    const edge2 = { x: v2.x - v0.x, y: v2.y - v0.y, z: v2.z - v0.z };
-    const normal = {
-      x: edge1.y * edge2.z - edge1.z * edge2.y,
-      y: edge1.z * edge2.x - edge1.x * edge2.z,
-      z: edge1.x * edge2.y - edge1.y * edge2.x
-    };
-    const len = Math.sqrt(normal.x*normal.x + normal.y*normal.y + normal.z*normal.z) || 1;
-    const nx = normal.x/len, ny = normal.y/len, nz = normal.z/len;
-    
-    const dot = Math.max(0.2, (nx*0.3 + ny*0.4 + nz*0.8));
+    return { verts: projVerts, color: f.color, z: avgZ };
+  }).sort((a, b) => a.z - b.z);
 
-    return { verts: projVerts, color: f.color, z: avgZ, light: dot };
-  });
-
-  projectedFaces.sort((a, b) => a.z - b.z);
-
-  projectedFaces.forEach(f => {
-    if (f.verts.some(v => v.scale <= 0)) return;
+  sortedFaces.forEach(f => {
     ctx.beginPath();
     f.verts.forEach((v, idx) => {
       if (idx === 0) ctx.moveTo(v.x, v.y);
@@ -293,14 +254,9 @@ function render() {
       ctx.lineWidth = 0.8;
       ctx.stroke();
     } else {
-      const c = parseColor(f.color);
-      const r = Math.min(255, Math.floor(c.R * f.light));
-      const g = Math.min(255, Math.floor(c.G * f.light));
-      const b = Math.min(255, Math.floor(c.B * f.light));
-      
-      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      ctx.fillStyle = f.color;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+      ctx.strokeStyle = '#000';
       ctx.lineWidth = 0.5;
       ctx.stroke();
     }
