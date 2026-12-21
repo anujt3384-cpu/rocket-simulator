@@ -2,586 +2,307 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>3D Aerospace Rocket Studio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>3D Rocket Studio</title>
     <style>
         * {
             box-sizing: border-box;
-            user-select: none;
             margin: 0;
             padding: 0;
-            -webkit-tap-highlight-color: transparent;
+            user-select: none;
         }
 
         body, html {
             width: 100%;
-            height: 100dvh;
+            height: 100%;
             overflow: hidden;
-            background: #060b19;
-            color: #f8fafc;
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #080b12;
+            color: #ffffff;
+            font-family: sans-serif;
         }
 
         #canvas-container {
             position: fixed;
-            inset: 0;
+            top: 0;
+            left: 0;
             width: 100vw;
             height: 100dvh;
-            z-index: 1;
-            background: linear-gradient(180deg, #030712 0%, #0b1630 55%, #162a4a 85%, #1e3a5f 100%);
+            background: radial-gradient(circle at center, #1b2845 0%, #080b12 85%);
         }
 
         canvas {
             display: block;
-            width: 100%;
-            height: 100%;
             touch-action: none;
         }
 
-        /* Top Glass Telemetry Bar */
-        #telemetry {
+        /* UI Panel */
+        #ui-layer {
             position: fixed;
-            top: 12px;
-            left: 12px;
-            right: 12px;
-            z-index: 10;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 10px 14px;
-            border-radius: 14px;
-            background: rgba(10, 18, 35, 0.62);
-            border: 1px solid rgba(148, 163, 184, 0.22);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            pointer-events: none;
-        }
-
-        .tel-item {
+            top: 20px;
+            left: 20px;
+            background: rgba(12, 19, 36, 0.75);
+            padding: 16px;
+            border-radius: 12px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
             display: flex;
             flex-direction: column;
-            align-items: center;
-            min-width: 58px;
-        }
-
-        .tel-label {
-            font-size: 0.58rem;
-            color: #94a3b8;
-            letter-spacing: 0.8px;
-            text-transform: uppercase;
-            font-weight: 600;
-        }
-
-        .tel-val {
-            font-size: 0.92rem;
-            font-weight: 700;
-            color: #38bdf8;
-            font-family: 'Courier New', monospace;
-            margin-top: 2px;
-        }
-
-        #hint {
-            position: fixed;
-            top: 76px;
-            left: 50%;
-            transform: translateX(-50%);
+            gap: 12px;
             z-index: 10;
-            font-size: 0.65rem;
-            color: rgba(226, 232, 240, 0.8);
-            background: rgba(15, 23, 42, 0.5);
-            padding: 4px 12px;
-            border-radius: 20px;
-            border: 1px solid rgba(148, 163, 184, 0.18);
-            pointer-events: none;
-            white-space: nowrap;
         }
 
-        /* Floating Bottom Dock */
-        #bottom-dock {
-            position: fixed;
-            left: 10px;
-            right: 10px;
-            bottom: 10px;
-            z-index: 20;
-            border-radius: 18px;
-            background: rgba(10, 17, 32, 0.82);
-            border: 1px solid rgba(148, 163, 184, 0.24);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
-            overflow: hidden;
-        }
-
-        #dock-header {
-            display: flex;
-            gap: 8px;
-            padding: 10px;
-            align-items: center;
-        }
-
-        .action-btn {
-            border: none;
-            border-radius: 12px;
-            padding: 11px 14px;
-            font-size: 0.85rem;
-            font-weight: 700;
-            letter-spacing: 0.5px;
-            cursor: pointer;
-            transition: transform 0.15s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .action-btn:active {
-            transform: scale(0.96);
-        }
-
-        #launchBtn {
-            flex: 2;
-            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
-            color: #ffffff;
-            box-shadow: 0 4px 16px rgba(14, 165, 233, 0.4);
-        }
-
-        #launchBtn.active {
-            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
-            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
-        }
-
-        #resetBtn {
-            flex: 1;
-            background: rgba(239, 68, 68, 0.18);
-            color: #fca5a5;
-            border: 1px solid rgba(239, 68, 68, 0.35);
-        }
-
-        #togglePanelBtn {
-            flex: 1;
-            background: rgba(255, 255, 255, 0.08);
-            color: #e2e8f0;
-            border: 1px solid rgba(255, 255, 255, 0.14);
-        }
-
-        #controls-body {
-            padding: 10px 10px 12px 10px;
+        .control-group {
             display: flex;
             flex-direction: column;
-            gap: 8px;
-            border-top: 1px solid rgba(148, 163, 184, 0.14);
-            max-height: 36dvh;
-            overflow-y: auto;
+            gap: 4px;
         }
 
-        #controls-body.collapsed {
-            display: none;
-        }
-
-        .grid-2 {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-
-        .card {
-            background: rgba(255, 255, 255, 0.05);
-            border: 1px solid rgba(148, 163, 184, 0.15);
-            border-radius: 12px;
-            padding: 8px 10px;
-        }
-
-        .card-title {
-            font-size: 0.62rem;
-            color: #94a3b8;
-            text-transform: uppercase;
-            letter-spacing: 0.7px;
-            margin-bottom: 6px;
-            display: flex;
-            justify-content: space-between;
-        }
-
-        select {
-            width: 100%;
-            background: rgba(15, 23, 42, 0.92);
-            color: #f8fafc;
-            border: 1px solid rgba(148, 163, 184, 0.28);
-            border-radius: 8px;
-            padding: 6px 8px;
-            font-size: 0.78rem;
-            font-weight: 600;
-            outline: none;
-        }
-
-        .stepper {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 6px;
-        }
-
-        .step-btn {
-            width: 34px;
-            height: 28px;
-            border-radius: 8px;
-            border: 1px solid rgba(148, 163, 184, 0.25);
-            background: rgba(255, 255, 255, 0.09);
-            color: #f8fafc;
-            font-size: 1rem;
-            font-weight: 700;
-            cursor: pointer;
-        }
-
-        .step-val {
-            font-size: 0.9rem;
-            font-weight: 700;
-            color: #f8fafc;
-            font-family: monospace;
-        }
-
-        #boosterBtn {
-            width: 100%;
-            height: 30px;
-            border-radius: 8px;
-            border: none;
+        label {
             font-size: 0.75rem;
-            font-weight: 700;
+            color: #94a3b8;
+            text-transform: uppercase;
             letter-spacing: 0.5px;
-            cursor: pointer;
-            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+        }
+
+        select, button, input {
+            background: rgba(0, 0, 0, 0.4);
             color: #ffffff;
-        }
-
-        #boosterBtn.off {
-            background: rgba(100, 116, 139, 0.3);
-            color: #cbd5e1;
-            border: 1px solid rgba(148, 163, 184, 0.25);
-        }
-
-        input[type=range] {
-            width: 100%;
-            accent-color: #38bdf8;
-            height: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            outline: none;
             cursor: pointer;
+        }
+
+        button {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            font-weight: bold;
         }
     </style>
 </head>
 <body>
 
-<div id="canvas-container">
-    <canvas id="sceneCanvas"></canvas>
-</div>
-
-<div id="telemetry">
-    <div class="tel-item">
-        <span class="tel-label">Altitude</span>
-        <span class="tel-val" id="alt">0 m</span>
-    </div>
-    <div class="tel-item">
-        <span class="tel-label">Velocity</span>
-        <span class="tel-val" id="speed">0 m/s</span>
-    </div>
-    <div class="tel-item">
-        <span class="tel-label">Thrust</span>
-        <span class="tel-val" id="thrust">0 kN</span>
-    </div>
-    <div class="tel-item">
-        <span class="tel-label">Mass</span>
-        <span class="tel-val" id="mass">0 t</span>
-    </div>
-</div>
-
-<div id="hint">Drag Left/Right to Rotate 360° • Zoom via Pinch</div>
-
-<div id="bottom-dock">
-    <div id="dock-header">
-        <button class="action-btn" id="launchBtn">LAUNCH</button>
-        <button class="action-btn" id="resetBtn">RESET</button>
-        <button class="action-btn" id="togglePanelBtn">HIDE ▼</button>
+    <div id="canvas-container">
+        <canvas id="canvas"></canvas>
     </div>
 
-    <div id="controls-body">
-        <div class="grid-2">
-            <div class="card">
-                <div class="card-title"><span>Rocket Preset</span></div>
-                <select id="presetSelect">
-                    <option value="isro">ISRO LVM3</option>
-                    <option value="falcon9">SpaceX Falcon 9</option>
-                    <option value="starship">SpaceX Starship</option>
-                    <option value="saturnv">NASA Saturn V</option>
-                </select>
-            </div>
-            <div class="card">
-                <div class="card-title"><span>Side Boosters</span></div>
-                <button id="boosterBtn">ON</button>
-            </div>
+    <div id="ui-layer">
+        <div class="control-group">
+            <label for="rocketSelect">Rocket Model</label>
+            <select id="rocketSelect">
+                <option value="isro">ISRO LVM3</option>
+                <option value="falcon9">SpaceX Falcon 9</option>
+                <option value="starship">SpaceX Starship</option>
+            </select>
         </div>
 
-        <div class="grid-2">
-            <div class="card">
-                <div class="card-title"><span>Fuel Stages</span></div>
-                <div class="stepper">
-                    <button class="step-btn" id="stageMinus">-</button>
-                    <span class="step-val" id="stageCount">2</span>
-                    <button class="step-btn" id="stagePlus">+</button>
-                </div>
-            </div>
-            <div class="card">
-                <div class="card-title"><span>Engines</span></div>
-                <div class="stepper">
-                    <button class="step-btn" id="engMinus">-</button>
-                    <span class="step-val" id="engineCount">2</span>
-                    <button class="step-btn" id="engPlus">+</button>
-                </div>
-            </div>
+        <div class="control-group">
+            <label for="stageCount">Stages</label>
+            <input type="number" id="stageCount" value="2" min="1" max="4">
         </div>
 
-        <div class="grid-2">
-            <div class="card">
-                <div class="card-title"><span>Tilt Angle</span><span id="tiltVal" style="color:#38bdf8;">0°</span></div>
-                <input type="range" id="tiltInput" min="-45" max="45" value="0">
-            </div>
-            <div class="card">
-                <div class="card-title"><span>Throttle</span><span id="throttleVal" style="color:#38bdf8;">100%</span></div>
-                <input type="range" id="throttleInput" min="0" max="100" value="100">
-            </div>
+        <div class="control-group">
+            <label for="engineCount">Engines</label>
+            <input type="number" id="engineCount" value="3" min="1" max="9">
         </div>
+
+        <button id="resetView">Reset View</button>
     </div>
-</div>
 
-<script>
-    const canvas = document.getElementById('sceneCanvas');
-    const ctx = canvas.getContext('2d');
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+        const rocketSelect = document.getElementById('rocketSelect');
+        const stageInput = document.getElementById('stageCount');
+        const engineInput = document.getElementById('engineCount');
 
-    let W = 0, H = 0;
-    function resize() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        W = window.innerWidth;
-        H = window.innerHeight;
-        canvas.width = W * dpr;
-        canvas.height = H * dpr;
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    }
-    window.addEventListener('resize', resize);
-    resize();
+        let width = canvas.width = window.innerWidth;
+        let height = canvas.height = window.innerHeight;
 
-    // Generate twinkling stars
-    const stars = Array.from({ length: 110 }, () => ({
-        x: Math.random(),
-        y: Math.random() * 0.72,
-        r: Math.random() * 1.4 + 0.4,
-        a: Math.random() * 0.7 + 0.3
-    }));
+        window.addEventListener('resize', () => {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+            draw();
+        });
 
-    // State
-    const state = {
-        preset: 'isro',
-        stages: 2,
-        engines: 2,
-        hasBoosters: true,
-        tiltDeg: 0,
-        throttle: 1.0,
-        rotY: 0.4,
-        zoom: 1.0,
-        isLaunched: false,
-        y: 0,
-        x: 0,
-        velY: 0,
-        fuel: 1.0
-    };
+        // 3D Rotation State
+        let rotationX = 0.2;
+        let rotationY = 0.5;
+        let isDragging = false;
+        let lastX = 0;
+        let lastY = 0;
 
-    // Touch / Mouse 360° Rotation & Zoom
-    let dragging = false, lastX = 0, lastPinchDist = null;
-    canvas.addEventListener('pointerdown', (e) => {
-        dragging = true;
-        lastX = e.clientX;
-    });
-    window.addEventListener('pointermove', (e) => {
-        if (!dragging) return;
-        const dx = e.clientX - lastX;
-        state.rotY += dx * 0.015;
-        lastX = e.clientX;
-    });
-    window.addEventListener('pointerup', () => dragging = false);
+        canvas.addEventListener('mousedown', (e) => {
+            isDragging = true;
+            lastX = e.clientX;
+            lastY = e.clientY;
+        });
 
-    canvas.addEventListener('touchmove', (e) => {
-        if (e.touches.length === 2) {
-            const dx = e.touches[0].clientX - e.touches[1].clientX;
-            const dy = e.touches[0].clientY - e.touches[1].clientY;
-            const dist = Math.hypot(dx, dy);
-            if (lastPinchDist !== null) {
-                state.zoom = Math.max(0.6, Math.min(1.8, state.zoom + (dist - lastPinchDist) * 0.004));
+        window.addEventListener('mousemove', (e) => {
+            if (!isDragging) return;
+            const deltaX = e.clientX - lastX;
+            const deltaY = e.clientY - lastY;
+            rotationY += deltaX * 0.01;
+            rotationX += deltaY * 0.01;
+            rotationX = Math.max(-1.5, Math.min(1.5, rotationX)); // Clamp vertical
+            lastX = e.clientX;
+            lastY = e.clientY;
+            draw();
+        });
+
+        window.addEventListener('mouseup', () => {
+            isDragging = false;
+        });
+
+        document.getElementById('resetView').addEventListener('click', () => {
+            rotationX = 0.2;
+            rotationY = 0.5;
+            draw();
+        });
+
+        [stageInput, engineInput].forEach(el => el.addEventListener('input', draw));
+        rocketSelect.addEventListener('change', draw);
+
+        // Core 3D Renderer Setup
+        function project(x, y, z) {
+            // Rotate Y
+            let cosY = Math.cos(rotationY);
+            let sinY = Math.sin(rotationY);
+            let x1 = x * cosY - z * sinY;
+            let z1 = z * cosY + x * sinY;
+
+            // Rotate X
+            let cosX = Math.cos(rotationX);
+            let sinX = Math.sin(rotationX);
+            let y2 = y * cosX - z1 * sinX;
+            let z2 = z1 * cosX + y * sinX;
+
+            // Perspective
+            let fov = 400;
+            let distance = 600;
+            let zOffset = distance - z2;
+            if (zOffset <= 0) zOffset = 1;
+            let scale = fov / zOffset;
+
+            return {
+                x: width / 2 + x1 * scale,
+                y: height / 2 + y2 * scale,
+                scale: scale
+            };
+        }
+
+        // Procedural Cylinder & Cone Drawing
+        function draw3DCylinder(baseRadius, topRadius, height, yOffset, steps = 16) {
+            let points = [];
+            // Generate Ring points
+            for (let i = 0; i <= steps; i++) {
+                let theta = (i / steps) * Math.PI * 2;
+                let c = Math.cos(theta);
+                let s = Math.sin(theta);
+                
+                // Top ring
+                let topP = project(c * topRadius, yOffset, s * topRadius);
+                // Base ring
+                let botP = project(c * baseRadius, yOffset + height, s * baseRadius);
+                
+                points.push({ top: topP, bot: botP, theta: theta });
             }
-            lastPinchDist = dist;
-        }
-    }, { passive: true });
-    canvas.addEventListener('touchend', () => lastPinchDist = null);
 
-    // UI Controls
-    const controlsBody = document.getElementById('controls-body');
-    const toggleBtn = document.getElementById('togglePanelBtn');
-    function setPanelOpen(open) {
-        controlsBody.classList.toggle('collapsed', !open);
-        toggleBtn.innerText = open ? 'HIDE ▼' : 'BUILD ▲';
-    }
-    toggleBtn.onclick = () => setPanelOpen(controlsBody.classList.contains('collapsed'));
+            // Shade based on normal
+            for (let i = 0; i < points.length - 1; i++) {
+                let p1 = points[i];
+                let p2 = points[i+1];
 
-    function syncUI() {
-        document.getElementById('stageCount').innerText = state.stages;
-        document.getElementById('engineCount').innerText = state.engines;
-        const bBtn = document.getElementById('boosterBtn');
-        bBtn.innerText = state.hasBoosters ? 'ON' : 'OFF';
-        bBtn.classList.toggle('off', !state.hasBoosters);
-        updateTelemetry();
-    }
+                let midTheta = (p1.theta + p2.theta) / 2;
+                let brightness = Math.cos(midTheta + rotationY) * 0.4 + 0.6;
+                let colorVal = Math.floor(brightness * 200);
 
-    document.getElementById('presetSelect').onchange = (e) => {
-        const p = e.target.value;
-        state.preset = p;
-        if (p === 'isro') { state.stages = 2; state.engines = 2; state.hasBoosters = true; }
-        else if (p === 'falcon9') { state.stages = 2; state.engines = 9; state.hasBoosters = false; }
-        else if (p === 'starship') { state.stages = 2; state.engines = 6; state.hasBoosters = false; }
-        else if (p === 'saturnv') { state.stages = 3; state.engines = 5; state.hasBoosters = false; }
-        syncUI();
-    };
+                ctx.beginPath();
+                ctx.moveTo(p1.top.x, p1.top.y);
+                ctx.lineTo(p2.top.x, p2.top.y);
+                ctx.lineTo(p2.bot.x, p2.bot.y);
+                ctx.lineTo(p1.bot.x, p1.bot.y);
+                ctx.closePath();
 
-    document.getElementById('stageMinus').onclick = () => { state.stages = Math.max(1, state.stages - 1); syncUI(); };
-    document.getElementById('stagePlus').onclick = () => { state.stages = Math.min(4, state.stages + 1); syncUI(); };
-    document.getElementById('engMinus').onclick = () => { state.engines = Math.max(1, state.engines - 1); syncUI(); };
-    document.getElementById('engPlus').onclick = () => { state.engines = Math.min(12, state.engines + 1); syncUI(); };
-    document.getElementById('boosterBtn').onclick = () => { state.hasBoosters = !state.hasBoosters; syncUI(); };
-
-    document.getElementById('tiltInput').oninput = (e) => {
-        state.tiltDeg = Number(e.target.value);
-        document.getElementById('tiltVal').innerText = `${state.tiltDeg}°`;
-    };
-    document.getElementById('throttleInput').oninput = (e) => {
-        state.throttle = Number(e.target.value) / 100;
-        document.getElementById('throttleVal').innerText = `${e.target.value}%`;
-    };
-
-    const launchBtn = document.getElementById('launchBtn');
-    launchBtn.onclick = () => {
-        state.isLaunched = !state.isLaunched;
-        launchBtn.innerText = state.isLaunched ? 'PAUSE' : 'LAUNCH';
-        launchBtn.classList.toggle('active', state.isLaunched);
-        if (state.isLaunched) setPanelOpen(false);
-    };
-
-    document.getElementById('resetBtn').onclick = () => {
-        state.isLaunched = false;
-        state.y = 0; state.x = 0; state.velY = 0; state.fuel = 1.0;
-        launchBtn.innerText = 'LAUNCH';
-        launchBtn.classList.remove('active');
-        setPanelOpen(true);
-        updateTelemetry();
-    };
-
-    function getMass() {
-        return (state.stages * 18) + (state.engines * 1.5) + (state.hasBoosters ? 40 : 0) + (state.stages * 22 * state.fuel);
-    }
-
-    function updateTelemetry() {
-        const mass = getMass();
-        const thrust = (state.isLaunched && state.fuel > 0) ? Math.round(state.engines * 450 * state.throttle) : 0;
-        document.getElementById('alt').innerText = `${Math.round(state.y * 5)} m`;
-        document.getElementById('speed').innerText = `${Math.round(state.velY * 5)} m/s`;
-        document.getElementById('thrust').innerText = `${thrust} kN`;
-        document.getElementById('mass').innerText = `${mass.toFixed(1)} t`;
-    }
-
-    // 3D Cylindrical Shading Helper
-    function drawCylinder(cx, topY, radius, height, baseColors) {
-        const grad = ctx.createLinearGradient(cx - radius, 0, cx + radius, 0);
-        grad.addColorStop(0, baseColors[0]);
-        grad.addColorStop(0.28, baseColors[1]);
-        grad.addColorStop(0.65, baseColors[2]);
-        grad.addColorStop(1, baseColors[3]);
-        ctx.fillStyle = grad;
-        ctx.fillRect(cx - radius, topY, radius * 2, height);
-    }
-
-    function drawRocket() {
-        const padBaseY = controlsBody.classList.contains('collapsed') ? H - 115 : H - 305;
-        const centerX = W / 2 + state.x;
-        const visualY = padBaseY - Math.min(state.y, padBaseY - 170);
-
-        // Draw Launch Pad
-        const padAlpha = Math.max(0, 1 - state.y / 300);
-        if (padAlpha > 0.02) {
-            ctx.save();
-            ctx.globalAlpha = padAlpha;
-            const padY = padBaseY + state.y * 0.6;
-            const padGrad = ctx.createLinearGradient(0, padY, 0, padY + 40);
-            padGrad.addColorStop(0, '#1e293b');
-            padGrad.addColorStop(1, '#090d16');
-            ctx.fillStyle = padGrad;
-            ctx.beginPath();
-            ctx.ellipse(W / 2, padY + 8, 95 * state.zoom, 18 * state.zoom, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-            ctx.lineWidth = 1.5;
-            ctx.stroke();
-            ctx.restore();
-        }
-
-        // Rocket Preset Colors (3D metallic shading)
-        let bodyCols = ['#cbd5e1', '#ffffff', '#94a3b8', '#334155'];
-        let accentCol = '#f97316';
-        let r = 22 * state.zoom;
-        let stageH = 58 * state.zoom;
-
-        if (state.preset === 'falcon9') {
-            bodyCols = ['#cbd5e1', '#ffffff', '#cbd5e1', '#475569'];
-            accentCol = '#0f172a';
-            r = 18 * state.zoom;
-        } else if (state.preset === 'starship') {
-            bodyCols = ['#64748b', '#f1f5f9', '#475569', '#0f172a'];
-            accentCol = '#1e293b';
-            r = 28 * state.zoom;
-        } else if (state.preset === 'saturnv') {
-            bodyCols = ['#e2e8f0', '#ffffff', '#94a3b8', '#334155'];
-            accentCol = '#111827';
-            r = 25 * state.zoom;
-        }
-
-        ctx.save();
-        ctx.translate(centerX, visualY);
-        ctx.rotate((state.tiltDeg * Math.PI) / 180);
-
-        const totalStageH = state.stages * stageH;
-        const nozzleH = 18 * state.zoom;
-
-        // Exhaust Plume (Behind Nozzles)
-        if (state.isLaunched && state.fuel > 0 && state.throttle > 0) {
-            const flameLen = (65 + Math.random() * 55) * state.throttle * state.zoom;
-            const flameW = r * (0.95 + Math.random() * 0.2);
-            const fGrad = ctx.createLinearGradient(0, 0, 0, flameLen);
-            if (state.preset === 'starship') {
-                fGrad.addColorStop(0, '#ffffff');
-                fGrad.addColorStop(0.25, '#38bdf8');
-                fGrad.addColorStop(0.7, 'rgba(37, 99, 235, 0.5)');
-                fGrad.addColorStop(1, 'rgba(37, 99, 235, 0)');
-            } else {
-                fGrad.addColorStop(0, '#ffffff');
-                fGrad.addColorStop(0.2, '#fde047');
-                fGrad.addColorStop(0.55, '#f97316');
-                fGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
+                ctx.fillStyle = `rgb(${colorVal}, ${colorVal}, ${colorVal})`;
+                ctx.strokeStyle = '#333333';
+                ctx.lineWidth = 0.5;
+                ctx.fill();
+                ctx.stroke();
             }
-            ctx.fillStyle = fGrad;
-            ctx.beginPath();
-            ctx.moveTo(-flameW * 0.65, -2);
-            ctx.lineTo(flameW * 0.65, -2);
-            ctx.lineTo(0, flameLen);
-            ctx.closePath();
-            ctx.fill();
         }
 
-        // Engine Bells (3D rotation effect)
-        const visibleEng = Math.min(state.engines, 5);
-        for (let i = 0; i < visibleEng; i++) {
-            const ang = (i / visibleEng) * Math.PI * 2 + state.rotY;
-            const ox = Math.sin(ang) * r * 0.55;
-            ctx.fillStyle = '#334155';
-            ctx.beginPath();
-            ctx.moveTo(ox - 5 * state.zoom, -nozzleH);
-            ctx.lineT
+        function drawRocket() {
+            const model = rocketSelect.value;
+            const stages = parseInt(stageInput.value) || 1;
+            const engines = parseInt(engineInput.value) || 1;
+
+            let currentY = -150;
+
+            // Engine Nozzles
+            for (let i = 0; i < engines; i++) {
+                let angle = (i / engines) * Math.PI * 2;
+                let ex = Math.cos(angle) * (i > 0 ? 15 : 0);
+                let ez = Math.sin(angle) * (i > 0 ? 15 : 0);
+                
+                ctx.fillStyle = '#444444';
+                let nozzle = project(ex, currentY + 30, ez);
+                ctx.beginPath();
+                ctx.arc(nozzle.x, nozzle.y, 8 * nozzle.scale, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // Core Stages
+            for (let s = 0; s < stages; s++) {
+                let r = (model === 'starship') ? 35 : 25;
+                let h = 80;
+                
+                // Color override per rocket
+                if (model === 'isro' && s === stages - 1) {
+                    ctx.fillStyle = '#ff7b00'; // ISRO Orange nose/top
+                }
+
+                draw3DCylinder(r, r, h, currentY);
+                currentY += h;
+
+                // Interstage ring
+                draw3DCylinder(r + 2, r + 2, 8, currentY, 8);
+                currentY += 8;
+            }
+
+            // Nose cone
+            let noseR = (model === 'starship') ? 35 : 25;
+            draw3DCylinder(noseR, 2, 70, currentY);
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, width, height);
+
+            // Draw grid plane at base
+            for (let x = -200; x <= 200; x += 50) {
+                let p1 = project(x, 150, -200);
+                let p2 = project(x, 150, 200);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+            }
+            for (let z = -200; z <= 200; z += 50) {
+                let p1 = project(-200, 150, z);
+                let p2 = project(200, 150, z);
+                ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+                ctx.beginPath();
+                ctx.moveTo(p1.x, p1.y);
+                ctx.lineTo(p2.x, p2.y);
+                ctx.stroke();
+            }
+
+            drawRocket();
+        }
+
+        draw();
+    </script>
+</body>
+</html>
