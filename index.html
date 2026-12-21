@@ -32,19 +32,19 @@
         #sidebar {
             width: 44%;
             max-width: 210px;
-            min-width: 160px;
+            min-width: 155px;
             background-color: #161f2c;
             border-right: 1px solid #30363d;
-            padding: 14px 10px;
+            padding: 12px 10px;
             display: flex;
             flex-direction: column;
-            gap: 12px;
+            gap: 10px;
             z-index: 10;
             overflow-y: auto;
         }
 
         #sidebar h2 {
-            font-size: 1.05rem;
+            font-size: 1rem;
             color: #c9d1d9;
             border-bottom: 1px solid #30363d;
             padding-bottom: 6px;
@@ -58,7 +58,7 @@
         }
 
         .part-control h3 {
-            font-size: 0.85rem;
+            font-size: 0.8rem;
             color: #8b949e;
             margin-bottom: 6px;
         }
@@ -93,6 +93,21 @@
             background-color: #f85149;
         }
 
+        /* Sidebar Flight Controls */
+        #flight-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 6px;
+        }
+
+        #flight-controls button {
+            padding: 12px 10px;
+            font-size: 0.95rem;
+            width: 100%;
+            letter-spacing: 0.5px;
+        }
+
         /* Center: Canvas Area */
         #canvas-container {
             flex-grow: 1;
@@ -113,15 +128,15 @@
         /* Telemetry Overlay */
         #telemetry {
             position: absolute;
-            top: 16px;
-            right: 16px;
+            top: 12px;
+            right: 12px;
             background-color: rgba(22, 27, 34, 0.85);
             border: 1px solid #30363d;
-            padding: 12px 14px;
+            padding: 10px 12px;
             border-radius: 8px;
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px 16px;
+            gap: 8px 14px;
             pointer-events: none;
             backdrop-filter: blur(4px);
         }
@@ -132,39 +147,24 @@
         }
 
         .telemetry-label {
-            font-size: 0.7rem;
+            font-size: 0.65rem;
             color: #8b949e;
             text-transform: uppercase;
             letter-spacing: 0.5px;
         }
 
         .telemetry-value {
-            font-size: 1.1rem;
+            font-size: 0.95rem;
             font-weight: 600;
             color: #58a6ff;
             font-family: monospace;
-        }
-
-        /* Right/Bottom Controls */
-        #flight-controls {
-            position: fixed;
-            bottom: 24px;
-            right: 16px;
-            display: flex;
-            gap: 8px;
-            z-index: 20;
-        }
-
-        #flight-controls button {
-            padding: 10px 16px;
-            font-size: 1rem;
         }
     </style>
 </head>
 <body>
 
 <div id="app">
-    <!-- Sidebar: Build Mode -->
+    <!-- Sidebar: Build Mode + Launch Controls -->
     <div id="sidebar">
         <h2>Rocket Build</h2>
 
@@ -180,7 +180,7 @@
             <h3>Extra Fuel Tanks</h3>
             <div class="btn-row">
                 <button class="danger" onclick="removePart('fuelTank')">-</button>
-                <span id="fuelTankCount" style="margin: 0 8px; font-weight: bold;">2</span>
+                <span id="fuelTankCount" style="margin: 0 6px; font-weight: bold;">2</span>
                 <button onclick="addPart('fuelTank')">+</button>
             </div>
         </div>
@@ -189,7 +189,7 @@
             <h3>Engines</h3>
             <div class="btn-row">
                 <button class="danger" onclick="removePart('engine')">-</button>
-                <span id="engineCount" style="margin: 0 8px; font-weight: bold;">1</span>
+                <span id="engineCount" style="margin: 0 6px; font-weight: bold;">1</span>
                 <button onclick="addPart('engine')">+</button>
             </div>
         </div>
@@ -206,10 +206,16 @@
             <h3>Throttle</h3>
             <input type="range" id="throttleInput" min="0" max="100" value="100" 
                    oninput="updateThrottle(this.value)" style="width: 100%; margin-top: 4px;">
-            <div style="display: flex; justify-content: space-between; font-size: 0.75rem; color: #8b949e; margin-top: 4px;">
+            <div style="display: flex; justify-content: space-between; font-size: 0.7rem; color: #8b949e; margin-top: 4px;">
                 <span>0%</span>
                 <span id="throttleValue">100%</span>
             </div>
+        </div>
+
+        <!-- Flight Controls moved to sidebar -->
+        <div id="flight-controls">
+            <button id="launchBtn" onclick="toggleLaunch()">🚀 LAUNCH</button>
+            <button class="danger" onclick="resetFlight()">RESET</button>
         </div>
     </div>
 
@@ -242,11 +248,6 @@
                 <span class="telemetry-label">Max Altitude</span>
                 <span class="telemetry-value" id="maxAlt">0 m</span>
             </div>
-        </div>
-
-        <div id="flight-controls">
-            <button id="launchBtn" onclick="toggleLaunch()">LAUNCH</button>
-            <button class="danger" onclick="resetFlight()">RESET</button>
         </div>
     </div>
 </div>
@@ -325,7 +326,7 @@
     function toggleLaunch() {
         rocket.isLaunched = !rocket.isLaunched;
         const btn = document.getElementById('launchBtn');
-        btn.innerText = rocket.isLaunched ? 'PAUSE' : 'LAUNCH';
+        btn.innerText = rocket.isLaunched ? '⏸ PAUSE' : '🚀 LAUNCH';
         btn.style.backgroundColor = rocket.isLaunched ? '#d29922' : '#238636';
 
         if (!rocket.isLaunched && rocket.y <= 0) {
@@ -341,7 +342,7 @@
         rocket.maxAltitude = 0;
         
         const btn = document.getElementById('launchBtn');
-        btn.innerText = 'LAUNCH';
+        btn.innerText = '🚀 LAUNCH';
         btn.style.backgroundColor = '#238636';
     }
 
