@@ -19,52 +19,121 @@
             background-color: #050811;
             color: #e5e7eb;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            display: flex;
         }
 
         #app {
             display: flex;
+            flex-direction: column;
             width: 100vw;
             height: 100dvh;
         }
 
-        /* Left Sidebar */
-        #sidebar {
-            width: 42%;
-            max-width: 230px;
-            min-width: 155px;
-            background: linear-gradient(180deg, #101622 0%, #090d14 100%);
-            border-right: 1px solid #1f2937;
-            padding: 12px 10px;
-            display: flex;
-            flex-direction: column;
-            gap: 10px;
-            z-index: 20;
-            overflow-y: auto;
+        /* 3D Canvas takes majority of screen on mobile */
+        #canvas-container {
+            flex: 1;
+            position: relative;
+            background: radial-gradient(circle at center, #111b2e 0%, #050811 100%);
+            overflow: hidden;
+            min-height: 55dvh;
         }
 
-        #sidebar h2 {
-            font-size: 0.9rem;
-            color: #60a5fa;
+        /* Telemetry Overlay */
+        #telemetry {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            right: 10px;
+            background: rgba(5, 8, 17, 0.78);
+            border: 1px solid #283548;
+            padding: 8px 12px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            pointer-events: none;
+            backdrop-filter: blur(6px);
+            z-index: 10;
+        }
+
+        .tel-item {
+            text-align: center;
+        }
+
+        .tel-label {
+            font-size: 0.58rem;
+            color: #9ca3af;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            border-bottom: 1px solid #1f2937;
-            padding-bottom: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .tel-val {
+            font-size: 0.85rem;
+            font-weight: 700;
+            color: #60a5fa;
+            font-family: monospace;
+        }
+
+        #hint {
+            position: absolute;
+            bottom: 8px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.65rem;
+            color: #9ca3af;
+            background: rgba(0, 0, 0, 0.55);
+            padding: 4px 10px;
+            border-radius: 12px;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        /* Error Banner if WebGL/CDN fails */
+        #error-banner {
+            display: none;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(220, 38, 38, 0.92);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            text-align: center;
+            z-index: 30;
+            max-width: 85%;
+        }
+
+        /* Bottom Control Deck (Mobile App Style) */
+        #controls-panel {
+            background: #0d131f;
+            border-top: 1px solid #1f2937;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 45dvh;
+            overflow-y: auto;
+            z-index: 20;
+        }
+
+        .row-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
         }
 
         .control-box {
             background: rgba(255, 255, 255, 0.04);
             border: 1px solid #283548;
             border-radius: 6px;
-            padding: 8px;
+            padding: 6px 8px;
         }
 
         .control-box h3 {
-            font-size: 0.7rem;
+            font-size: 0.62rem;
             color: #9ca3af;
             text-transform: uppercase;
-            letter-spacing: 0.8px;
-            margin-bottom: 6px;
+            margin-bottom: 4px;
         }
 
         select {
@@ -73,8 +142,8 @@
             color: #ffffff;
             border: 1px solid #374151;
             border-radius: 4px;
-            padding: 6px;
-            font-size: 0.8rem;
+            padding: 5px;
+            font-size: 0.78rem;
             font-weight: 600;
         }
 
@@ -88,21 +157,16 @@
             background-color: #16a34a;
             color: #ffffff;
             border: none;
-            padding: 7px 10px;
+            padding: 6px 8px;
             border-radius: 4px;
             cursor: pointer;
             font-weight: 700;
-            font-size: 0.8rem;
+            font-size: 0.78rem;
             flex: 1;
         }
 
-        button.danger {
-            background-color: #dc2626;
-        }
-
-        button.secondary {
-            background-color: #2563eb;
-        }
+        button.danger { background-color: #dc2626; }
+        button.secondary { background-color: #2563eb; }
 
         input[type=range] {
             width: 100%;
@@ -112,474 +176,353 @@
         .slider-label {
             display: flex;
             justify-content: space-between;
-            font-size: 0.68rem;
+            font-size: 0.65rem;
             color: #9ca3af;
-            margin-top: 2px;
         }
 
         #flight-controls {
             display: flex;
-            flex-direction: column;
-            gap: 6px;
-            margin-top: auto;
-            padding-top: 6px;
+            gap: 8px;
         }
 
         #flight-controls button {
-            padding: 11px 8px;
-            font-size: 0.88rem;
-            width: 100%;
-            letter-spacing: 0.5px;
-        }
-
-        /* 3D Canvas Container */
-        #canvas-container {
-            flex-grow: 1;
-            position: relative;
-            background: radial-gradient(circle at center, #111b2e 0%, #050811 100%);
-            overflow: hidden;
-        }
-
-        /* Telemetry Overlay */
-        #telemetry {
-            position: absolute;
-            top: 10px;
-            right: 10px;
-            background: rgba(5, 8, 17, 0.82);
-            border: 1px solid #283548;
-            padding: 8px 12px;
-            border-radius: 6px;
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 6px 14px;
-            pointer-events: none;
-            backdrop-filter: blur(6px);
-            z-index: 10;
-        }
-
-        .tel-label {
-            font-size: 0.6rem;
-            color: #9ca3af;
-            text-transform: uppercase;
-        }
-
-        .tel-val {
+            padding: 11px;
             font-size: 0.9rem;
-            font-weight: 700;
-            color: #60a5fa;
-            font-family: monospace;
-        }
-
-        #hint {
-            position: absolute;
-            bottom: 10px;
-            right: 10px;
-            font-size: 0.68rem;
-            color: #9ca3af;
-            background: rgba(0, 0, 0, 0.5);
-            padding: 4px 8px;
-            border-radius: 4px;
-            pointer-events: none;
+            letter-spacing: 0.5px;
         }
     </style>
 </head>
 <body>
 
 <div id="app">
-    <div id="sidebar">
-        <h2>3D Rocket Lab</h2>
-
-        <div class="control-box">
-            <h3>Agency Model Preset</h3>
-            <select id="presetSelect" onchange="applyPreset(this.value)">
-                <option value="isro">ISRO LVM3 (GSLV Mk III)</option>
-                <option value="falcon9">SpaceX Falcon 9</option>
-                <option value="starship">SpaceX Starship</option>
-                <option value="saturnv">NASA Saturn V</option>
-            </select>
-        </div>
-
-        <div class="control-box">
-            <h3>Fuel Stages</h3>
-            <div class="btn-row">
-                <button class="danger" onclick="changeStages(-1)">-</button>
-                <span id="stageCount" style="font-weight:bold; min-width:20px; text-align:center;">2</span>
-                <button onclick="changeStages(1)">+</button>
-            </div>
-        </div>
-
-        <div class="control-box">
-            <h3>Engines</h3>
-            <div class="btn-row">
-                <button class="danger" onclick="changeEngines(-1)">-</button>
-                <span id="engineCount" style="font-weight:bold; min-width:20px; text-align:center;">2</span>
-                <button onclick="changeEngines(1)">+</button>
-            </div>
-        </div>
-
-        <div class="control-box">
-            <h3>Side Boosters</h3>
-            <div class="btn-row">
-                <button class="secondary" onclick="toggleBoosters()" id="boosterBtn">ON</button>
-            </div>
-        </div>
-
-        <div class="control-box">
-            <h3>Tilt Angle (Pitch)</h3>
-            <input type="range" id="tiltInput" min="-45" max="45" value="0" oninput="updateTilt(this.value)">
-            <div class="slider-label">
-                <span>-45°</span>
-                <span id="tiltVal" style="color:#60a5fa;">0°</span>
-                <span>+45°</span>
-            </div>
-        </div>
-
-        <div class="control-box">
-            <h3>Throttle</h3>
-            <input type="range" id="throttleInput" min="0" max="100" value="100" oninput="updateThrottle(this.value)">
-            <div class="slider-label">
-                <span>0%</span>
-                <span id="throttleVal" style="color:#60a5fa;">100%</span>
-                <span>100%</span>
-            </div>
-        </div>
-
-        <div id="flight-controls">
-            <button id="launchBtn" onclick="toggleLaunch()">🚀 LAUNCH</button>
-            <button class="danger" onclick="resetFlight()">RESET</button>
-        </div>
-    </div>
-
     <div id="canvas-container">
         <div id="telemetry">
-            <div>
+            <div class="tel-item">
                 <div class="tel-label">Altitude</div>
                 <div class="tel-val" id="alt">0 m</div>
             </div>
-            <div>
+            <div class="tel-item">
                 <div class="tel-label">Velocity</div>
                 <div class="tel-val" id="speed">0 m/s</div>
             </div>
-            <div>
+            <div class="tel-item">
                 <div class="tel-label">Thrust</div>
                 <div class="tel-val" id="thrust">0 kN</div>
             </div>
-            <div>
+            <div class="tel-item">
                 <div class="tel-label">Mass</div>
                 <div class="tel-val" id="mass">0 t</div>
             </div>
         </div>
-        <div id="hint">Drag to Rotate 360° • Pinch/Scroll to Zoom</div>
+        <div id="error-banner"></div>
+        <div id="hint">Drag to Rotate 360° • Pinch to Zoom</div>
+    </div>
+
+    <div id="controls-panel">
+        <div class="row-grid">
+            <div class="control-box">
+                <h3>Rocket Preset</h3>
+                <select id="presetSelect">
+                    <option value="isro">ISRO LVM3</option>
+                    <option value="falcon9">SpaceX Falcon 9</option>
+                    <option value="starship">SpaceX Starship</option>
+                    <option value="saturnv">NASA Saturn V</option>
+                </select>
+            </div>
+            <div class="control-box">
+                <h3>Side Boosters</h3>
+                <div class="btn-row">
+                    <button class="secondary" id="boosterBtn">ON</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row-grid">
+            <div class="control-box">
+                <h3>Fuel Stages</h3>
+                <div class="btn-row">
+                    <button class="danger" id="stageMinus">-</button>
+                    <span id="stageCount" style="font-weight:bold; min-width:18px; text-align:center;">2</span>
+                    <button id="stagePlus">+</button>
+                </div>
+            </div>
+            <div class="control-box">
+                <h3>Engines</h3>
+                <div class="btn-row">
+                    <button class="danger" id="engMinus">-</button>
+                    <span id="engineCount" style="font-weight:bold; min-width:18px; text-align:center;">2</span>
+                    <button id="engPlus">+</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="row-grid">
+            <div class="control-box">
+                <h3>Tilt Angle: <span id="tiltVal" style="color:#60a5fa;">0°</span></h3>
+                <input type="range" id="tiltInput" min="-45" max="45" value="0">
+            </div>
+            <div class="control-box">
+                <h3>Throttle: <span id="throttleVal" style="color:#60a5fa;">100%</span></h3>
+                <input type="range" id="throttleInput" min="0" max="100" value="100">
+            </div>
+        </div>
+
+        <div id="flight-controls">
+            <button id="launchBtn">🚀 LAUNCH</button>
+            <button class="danger" id="resetBtn">RESET</button>
+        </div>
     </div>
 </div>
 
-<!-- Three.js & OrbitControls via CDN -->
-<script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
-<script src="https://unpkg.com/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-
-<script>
-    const container = document.getElementById('canvas-container');
-
-    // Scene, Camera, Renderer
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x050811);
-
-    const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-    camera.position.set(0, 8, 26);
-
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    container.appendChild(renderer.domElement);
-
-    // 360° Touch/Mouse Controls
-    const controls = new THREE.OrbitControls(camera, renderer.domElement);
-    controls.enableDamping = true;
-    controls.dampingFactor = 0.08;
-    controls.target.set(0, 5, 0);
-    controls.update();
-
-    // Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.55);
-    scene.add(ambientLight);
-
-    const sunLight = new THREE.DirectionalLight(0xffffff, 1.3);
-    sunLight.position.set(15, 25, 18);
-    scene.add(sunLight);
-
-    const rimLight = new THREE.DirectionalLight(0x3b82f6, 0.6);
-    rimLight.position.set(-15, 10, -15);
-    scene.add(rimLight);
-
-    // Launch Pad Grid
-    const grid = new THREE.GridHelper(40, 40, 0x3b82f6, 0x1e293b);
-    scene.add(grid);
-
-    const padGeo = new THREE.CylinderGeometry(3.2, 3.8, 0.4, 32);
-    const padMat = new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.6, roughness: 0.4 });
-    const pad = new THREE.Mesh(padGeo, padMat);
-    pad.position.y = 0.2;
-    scene.add(pad);
-
-    // Stars background
-    const starGeo = new THREE.BufferGeometry();
-    const starPos = [];
-    for (let i = 0; i < 600; i++) {
-        starPos.push((Math.random() - 0.5) * 200, Math.random() * 140 + 5, (Math.random() - 0.5) * 200);
-    }
-    starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-    const starMat = new THREE.PointsMaterial({ color: 0xffffff, size: 0.35 });
-    scene.add(new THREE.Points(starGeo, starMat));
-
-    // Rocket State
-    const state = {
-        preset: 'isro',
-        stages: 2,
-        engines: 2,
-        hasBoosters: true,
-        tiltDeg: 0,
-        throttle: 1.0,
-        isLaunched: false,
-        y: 0,
-        velY: 0,
-        fuel: 1.0
-    };
-
-    const rocketGroup = new THREE.Group();
-    scene.add(rocketGroup);
-
-    const flameGroup = new THREE.Group();
-
-    function buildRocket3D() {
-        while (rocketGroup.children.length > 0) {
-            rocketGroup.remove(rocketGroup.children[0]);
-        }
-        while (flameGroup.children.length > 0) {
-            flameGroup.remove(flameGroup.children[0]);
-        }
-
-        // Preset Materials
-        let bodyColor = 0xe5e7eb;
-        let accentColor = 0xf97316; // ISRO orange
-        let metalness = 0.25;
-        let roughness = 0.45;
-        let radius = 0.75;
-
-        if (state.preset === 'falcon9') {
-            bodyColor = 0xf8fafc;
-            accentColor = 0x111827;
-            metalness = 0.2;
-            roughness = 0.35;
-            radius = 0.65;
-        } else if (state.preset === 'starship') {
-            bodyColor = 0xcbd5e1;
-            accentColor = 0x0f172a;
-            metalness = 0.92;
-            roughness = 0.18;
-            radius = 1.05;
-        } else if (state.preset === 'saturnv') {
-            bodyColor = 0xf3f4f6;
-            accentColor = 0x111827;
-            metalness = 0.15;
-            roughness = 0.5;
-            radius = 0.95;
-        }
-
-        const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness, roughness });
-        const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, metalness: 0.4, roughness: 0.4 });
-        const darkMetal = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.25 });
-
-        let currentY = 0.8; // Leave room for engine bells
-
-        // Engines (Nozzles)
-        const engCount = state.engines;
-        for (let i = 0; i < engCount; i++) {
-            const angle = (i / engCount) * Math.PI * 2;
-            const dist = engCount === 1 ? 0 : radius * 0.48;
-            const bellGeo = new THREE.CylinderGeometry(0.14, 0.26, 0.7, 20);
-            const bell = new THREE.Mesh(bellGeo, darkMetal);
-            bell.position.set(Math.cos(angle) * dist, 0.45, Math.sin(angle) * dist);
-            rocketGroup.add(bell);
-
-            // Exhaust Flame
-            const flameGeo = new THREE.ConeGeometry(0.28, 3.0, 16);
-            flameGeo.rotateX(Math.PI);
-            const flameMat = new THREE.MeshBasicMaterial({
-                color: state.preset === 'starship' ? 0x60a5fa : 0xfbbf24,
-                transparent: true,
-                opacity: 0.85
-            });
-            const flame = new THREE.Mesh(flameGeo, flameMat);
-            flame.position.set(Math.cos(angle) * dist, -1.3, Math.sin(angle) * dist);
-            flameGroup.add(flame);
-        }
-
-        // Core Fuel Stages
-        const stageHeight = 2.6;
-        for (let s = 0; s < state.stages; s++) {
-            const cylGeo = new THREE.CylinderGeometry(radius, radius, stageHeight, 32);
-            const cyl = new THREE.Mesh(cylGeo, s % 2 === 1 && state.preset === 'saturnv' ? accentMat : bodyMat);
-            cyl.position.y = currentY + stageHeight / 2;
-            rocketGroup.add(cyl);
-
-            // Interstage / Band Ring
-            const bandGeo = new THREE.CylinderGeometry(radius + 0.03, radius + 0.03, 0.25, 32);
-            const band = new THREE.Mesh(bandGeo, accentMat);
-            band.position.y = currentY + stageHeight;
-            rocketGroup.add(band);
-
-            currentY += stageHeight;
-        }
-
-        // Nose Cone / Fairing
-        const coneHeight = state.preset === 'starship' ? 3.2 : 2.3;
-        const coneGeo = new THREE.ConeGeometry(radius + (state.preset === 'isro' ? 0.15 : 0), coneHeight, 32);
-        const cone = new THREE.Mesh(coneGeo, state.preset === 'isro' ? accentMat : bodyMat);
-        cone.position.y = currentY + coneHeight / 2;
-        rocketGroup.add(cone);
-
-        // Aero Fins / Grid Fins / Flaps
-        const finGeo = new THREE.BoxGeometry(0.12, state.preset === 'starship' ? 2.2 : 1.1, state.preset === 'starship' ? 1.4 : 0.8);
-        for (let f = 0; f < 4; f++) {
-            if (state.preset === 'starship' && f % 2 === 1) continue; // 2 large opposite flaps
-            const fin = new THREE.Mesh(finGeo, accentMat);
-            const angle = (f * Math.PI) / 2;
-            fin.position.set(
-                Math.cos(angle) * (radius + 0.35),
-                1.6,
-                Math.sin(angle) * (radius + 0.35)
-            );
-            fin.rotation.y = -angle;
-            rocketGroup.add(fin);
-        }
-
-        // Side Boosters (ISRO S200 / Heavy Style)
-        if (state.hasBoosters) {
-            const bRadius = radius * 0.48;
-            const bHeight = stageHeight * Math.min(state.stages, 1.8);
-            [-1, 1].forEach(side => {
-                const bGeo = new THREE.CylinderGeometry(bRadius, bRadius, bHeight, 24);
-                const booster = new THREE.Mesh(bGeo, state.preset === 'isro' ? bodyMat : darkMetal);
-                booster.position.set(side * (radius + bRadius + 0.12), 0.8 + bHeight / 2, 0);
-                rocketGroup.add(booster);
-
-                const bConeGeo = new THREE.ConeGeometry(bRadius, 1.2, 24);
-                const bCone = new THREE.Mesh(bConeGeo, accentMat);
-                bCone.position.set(side * (radius + bRadius + 0.12), 0.8 + bHeight + 0.6, 0);
-                rocketGroup.add(bCone);
-            });
-        }
-
-        flameGroup.visible = false;
-        rocketGroup.add(flameGroup);
-        rocketGroup.position.y = 0.4 + state.y;
-        rocketGroup.rotation.z = THREE.MathUtils.degToRad(-state.tiltDeg);
-        updateTelemetry();
+<!-- Fast jsDelivr CDN with ES Modules -->
+<script type="module">
+    const errBox = document.getElementById('error-banner');
+    function showError(msg) {
+        errBox.style.display = 'block';
+        errBox.innerText = msg;
     }
 
-    function applyPreset(preset) {
-        state.preset = preset;
-        if (preset === 'isro') {
-            state.stages = 2; state.engines = 2; state.hasBoosters = true;
-        } else if (preset === 'falcon9') {
-            state.stages = 2; state.engines = 9; state.hasBoosters = false;
-        } else if (preset === 'starship') {
-            state.stages = 2; state.engines = 6; state.hasBoosters = false;
-        } else if (preset === 'saturnv') {
-            state.stages = 3; state.engines = 5; state.hasBoosters = false;
-        }
-        syncUI();
-        buildRocket3D();
-    }
+    try {
+        const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+        const { OrbitControls } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js');
 
-    function changeStages(delta) {
-        state.stages = Math.max(1, Math.min(5, state.stages + delta));
-        syncUI();
-        buildRocket3D();
-    }
+        const container = document.getElementById('canvas-container');
 
-    function changeEngines(delta) {
-        state.engines = Math.max(1, Math.min(12, state.engines + delta));
-        syncUI();
-        buildRocket3D();
-    }
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x050811);
 
-    function toggleBoosters() {
-        state.hasBoosters = !state.hasBoosters;
-        syncUI();
-        buildRocket3D();
-    }
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(0, 7, 22);
 
-    function updateTilt(val) {
-        state.tiltDeg = Number(val);
-        document.getElementById('tiltVal').innerText = `${val}°`;
-        rocketGroup.rotation.z = THREE.MathUtils.degToRad(-state.tiltDeg);
-    }
-
-    function updateThrottle(val) {
-        state.throttle = Number(val) / 100;
-        document.getElementById('throttleVal').innerText = `${val}%`;
-    }
-
-    function syncUI() {
-        document.getElementById('stageCount').innerText = state.stages;
-        document.getElementById('engineCount').innerText = state.engines;
-        document.getElementById('boosterBtn').innerText = state.hasBoosters ? 'ON' : 'OFF';
-        document.getElementById('boosterBtn').style.backgroundColor = state.hasBoosters ? '#2563eb' : '#4b5563';
-    }
-
-    function toggleLaunch() {
-        state.isLaunched = !state.isLaunched;
-        const btn = document.getElementById('launchBtn');
-        btn.innerText = state.isLaunched ? '⏸ PAUSE' : '🚀 LAUNCH';
-        btn.style.backgroundColor = state.isLaunched ? '#ca8a04' : '#16a34a';
-    }
-
-    function resetFlight() {
-        state.isLaunched = false;
-        state.y = 0;
-        state.velY = 0;
-        state.fuel = 1.0;
-        rocketGroup.position.set(0, 0.4, 0);
-        flameGroup.visible = false;
-        controls.target.set(0, 5, 0);
-        camera.position.set(0, 8, 26);
-        const btn = document.getElementById('launchBtn');
-        btn.innerText = '🚀 LAUNCH';
-        btn.style.backgroundColor = '#16a34a';
-        updateTelemetry();
-    }
-
-    function getMassTons() {
-        return (state.stages * 18) + (state.engines * 1.5) + (state.hasBoosters ? 40 : 0) + (state.stages * 22 * state.fuel);
-    }
-
-    function updateTelemetry() {
-        const mass = getMassTons();
-        const thrust = (state.isLaunched && state.fuel > 0) ? Math.round(state.engines * 450 * state.throttle) : 0;
-        document.getElementById('alt').innerText = `${Math.round(state.y * 10)} m`;
-        document.getElementById('speed').innerText = `${Math.round(state.velY * 10)} m/s`;
-        document.getElementById('thrust').innerText = `${thrust} kN`;
-        document.getElementById('mass').innerText = `${mass.toFixed(1)} t`;
-    }
-
-    // Resize Handler
-    window.addEventListener('resize', () => {
-        camera.aspect = container.clientWidth / container.clientHeight;
-        camera.updateProjectionMatrix();
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
         renderer.setSize(container.clientWidth, container.clientHeight);
-    });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
 
-    // Animation Loop
-    function animate() {
-        requestAnimationFrame(animate);
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.08;
+        controls.target.set(0, 4.5, 0);
+        controls.update();
 
-        if (state.isLaunched && state.fuel > 0 && state.throttle > 0) {
-            const thrust = state.engines * 450 * state.throttle;
-            const mass = getMassTons();
-            const accel = (thrust / mass) - 9.81;
-            const dt = 0.016;
+        // Lights
+        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+        sun.position.set(12, 20, 15);
+        scene.add(sun);
 
-            state.velY += Math.max(0.2, accel * 0.08) * dt;
-            state.y += state.velY * dt * 2.5;
-            state.fuel = Math.max(0, state.fuel - (state.engines * 0.008 * state.throttle) * dt)
+        const rim = new THREE.DirectionalLight(0x3b82f6, 0.7);
+        rim.position.set(-12, 8, -12);
+        scene.add(rim);
+
+        // Pad & Grid
+        scene.add(new THREE.GridHelper(36, 36, 0x3b82f6, 0x1e293b));
+        const pad = new THREE.Mesh(
+            new THREE.CylinderGeometry(3.0, 3.6, 0.4, 32),
+            new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.6, roughness: 0.4 })
+        );
+        pad.position.y = 0.2;
+        scene.add(pad);
+
+        // Stars
+        const starGeo = new THREE.BufferGeometry();
+        const starPos = [];
+        for (let i = 0; i < 400; i++) {
+            starPos.push((Math.random() - 0.5) * 180, Math.random() * 120 + 5, (Math.random() - 0.5) * 180);
+        }
+        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+        scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.4 })));
+
+        const state = {
+            preset: 'isro',
+            stages: 2,
+            engines: 2,
+            hasBoosters: true,
+            tiltDeg: 0,
+            throttle: 1.0,
+            isLaunched: false,
+            y: 0,
+            velY: 0,
+            fuel: 1.0
+        };
+
+        const rocketGroup = new THREE.Group();
+        const flameGroup = new THREE.Group();
+        scene.add(rocketGroup);
+
+        function buildRocket3D() {
+            while (rocketGroup.children.length) rocketGroup.remove(rocketGroup.children[0]);
+            while (flameGroup.children.length) flameGroup.remove(flameGroup.children[0]);
+
+            let bodyColor = 0xe5e7eb, accentColor = 0xf97316, metal = 0.25, rough = 0.45, radius = 0.75;
+            if (state.preset === 'falcon9') {
+                bodyColor = 0xf8fafc; accentColor = 0x111827; metal = 0.2; rough = 0.35; radius = 0.65;
+            } else if (state.preset === 'starship') {
+                bodyColor = 0xcbd5e1; accentColor = 0x0f172a; metal = 0.9; rough = 0.2; radius = 1.05;
+            } else if (state.preset === 'saturnv') {
+                bodyColor = 0xf3f4f6; accentColor = 0x111827; metal = 0.15; rough = 0.5; radius = 0.95;
+            }
+
+            const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness: metal, roughness: rough });
+            const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, metalness: 0.4, roughness: 0.4 });
+            const darkMetal = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.25 });
+
+            let currentY = 0.8;
+
+            // Engines + Flames
+            for (let i = 0; i < state.engines; i++) {
+                const angle = (i / state.engines) * Math.PI * 2;
+                const dist = state.engines === 1 ? 0 : radius * 0.48;
+                const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.26, 0.7, 18), darkMetal);
+                bell.position.set(Math.cos(angle) * dist, 0.45, Math.sin(angle) * dist);
+                rocketGroup.add(bell);
+
+                const fGeo = new THREE.ConeGeometry(0.28, 3.0, 14);
+                fGeo.rotateX(Math.PI);
+                const flame = new THREE.Mesh(fGeo, new THREE.MeshBasicMaterial({
+                    color: state.preset === 'starship' ? 0x60a5fa : 0xfbbf24,
+                    transparent: true, opacity: 0.85
+                }));
+                flame.position.set(Math.cos(angle) * dist, -1.3, Math.sin(angle) * dist);
+                flameGroup.add(flame);
+            }
+
+            // Stages
+            const stageH = 2.6;
+            for (let s = 0; s < state.stages; s++) {
+                const cyl = new THREE.Mesh(
+                    new THREE.CylinderGeometry(radius, radius, stageH, 32),
+                    s % 2 === 1 && state.preset === 'saturnv' ? accentMat : bodyMat
+                );
+                cyl.position.y = currentY + stageH / 2;
+                rocketGroup.add(cyl);
+
+                const band = new THREE.Mesh(
+                    new THREE.CylinderGeometry(radius + 0.03, radius + 0.03, 0.24, 32),
+                    accentMat
+                );
+                band.position.y = currentY + stageH;
+                rocketGroup.add(band);
+                currentY += stageH;
+            }
+
+            // Nose Cone
+            const coneH = state.preset === 'starship' ? 3.2 : 2.3;
+            const cone = new THREE.Mesh(
+                new THREE.ConeGeometry(radius + (state.preset === 'isro' ? 0.12 : 0), coneH, 32),
+                state.preset === 'isro' ? accentMat : bodyMat
+            );
+            cone.position.y = currentY + coneH / 2;
+            rocketGroup.add(cone);
+
+            // Fins
+            const finGeo = new THREE.BoxGeometry(0.12, state.preset === 'starship' ? 2.1 : 1.1, state.preset === 'starship' ? 1.3 : 0.8);
+            for (let f = 0; f < 4; f++) {
+                if (state.preset === 'starship' && f % 2 === 1) continue;
+                const fin = new THREE.Mesh(finGeo, accentMat);
+                const angle = (f * Math.PI) / 2;
+                fin.position.set(Math.cos(angle) * (radius + 0.32), 1.6, Math.sin(angle) * (radius + 0.32));
+                fin.rotation.y = -angle;
+                rocketGroup.add(fin);
+            }
+
+            // Boosters
+            if (state.hasBoosters) {
+                const bR = radius * 0.46;
+                const bH = stageH * Math.min(state.stages, 1.8);
+                [-1, 1].forEach(side => {
+                    const b = new THREE.Mesh(new THREE.CylinderGeometry(bR, bR, bH, 24), state.preset === 'isro' ? bodyMat : darkMetal);
+                    b.position.set(side * (radius + bR + 0.12), 0.8 + bH / 2, 0);
+                    rocketGroup.add(b);
+
+                    const bCone = new THREE.Mesh(new THREE.ConeGeometry(bR, 1.1, 24), accentMat);
+                    bCone.position.set(side * (radius + bR + 0.12), 0.8 + bH + 0.55, 0);
+                    rocketGroup.add(bCone);
+                });
+            }
+
+            flameGroup.visible = false;
+            rocketGroup.add(flameGroup);
+            rocketGroup.position.y = 0.4 + state.y;
+            rocketGroup.rotation.z = THREE.MathUtils.degToRad(-state.tiltDeg);
+            updateTelemetry();
+        }
+
+        function getMass() {
+            return (state.stages * 18) + (state.engines * 1.5) + (state.hasBoosters ? 40 : 0) + (state.stages * 22 * state.fuel);
+        }
+
+        function updateTelemetry() {
+            const mass = getMass();
+            const thrust = (state.isLaunched && state.fuel > 0) ? Math.round(state.engines * 450 * state.throttle) : 0;
+            document.getElementById('alt').innerText = `${Math.round(state.y * 10)} m`;
+            document.getElementById('speed').innerText = `${Math.round(state.velY * 10)} m/s`;
+            document.getElementById('thrust').innerText = `${thrust} kN`;
+            document.getElementById('mass').innerText = `${mass.toFixed(1)} t`;
+        }
+
+        function syncUI() {
+            document.getElementById('stageCount').innerText = state.stages;
+            document.getElementById('engineCount').innerText = state.engines;
+            const bBtn = document.getElementById('boosterBtn');
+            bBtn.innerText = state.hasBoosters ? 'ON' : 'OFF';
+            bBtn.style.backgroundColor = state.hasBoosters ? '#2563eb' : '#4b5563';
+        }
+
+        // UI Bindings
+        document.getElementById('presetSelect').addEventListener('change', (e) => {
+            const p = e.target.value;
+            state.preset = p;
+            if (p === 'isro') { state.stages = 2; state.engines = 2; state.hasBoosters = true; }
+            else if (p === 'falcon9') { state.stages = 2; state.engines = 9; state.hasBoosters = false; }
+            else if (p === 'starship') { state.stages = 2; state.engines = 6; state.hasBoosters = false; }
+            else if (p === 'saturnv') { state.stages = 3; state.engines = 5; state.hasBoosters = false; }
+            syncUI(); buildRocket3D();
+        });
+
+        document.getElementById('stageMinus').onclick = () => { state.stages = Math.max(1, state.stages - 1); syncUI(); buildRocket3D(); };
+        document.getElementById('stagePlus').onclick = () => { state.stages = Math.min(5, state.stages + 1); syncUI(); buildRocket3D(); };
+        document.getElementById('engMinus').onclick = () => { state.engines = Math.max(1, state.engines - 1); syncUI(); buildRocket3D(); };
+        document.getElementById('engPlus').onclick = () => { state.engines = Math.min(12, state.engines + 1); syncUI(); buildRocket3D(); };
+        document.getElementById('boosterBtn').onclick = () => { state.hasBoosters = !state.hasBoosters; syncUI(); buildRocket3D(); };
+
+        document.getElementById('tiltInput').oninput = (e) => {
+            state.tiltDeg = Number(e.target.value);
+            document.getElementById('tiltVal').innerText = `${state.tiltDeg}°`;
+            rocketGroup.rotation.z = THREE.MathUtils.degToRad(-state.tiltDeg);
+        };
+
+        document.getElementById('throttleInput').oninput = (e) => {
+            state.throttle = Number(e.target.value) / 100;
+            document.getElementById('throttleVal').innerText = `${e.target.value}%`;
+        };
+
+        const launchBtn = document.getElementById('launchBtn');
+        launchBtn.onclick = () => {
+            state.isLaunched = !state.isLaunched;
+            launchBtn.innerText = state.isLaunched ? '⏸ PAUSE' : '🚀 LAUNCH';
+            launchBtn.style.backgroundColor = state.isLaunched ? '#ca8a04' : '#16a34a';
+        };
+
+        document.getElementById('resetBtn').onclick = () => {
+            state.isLaunched = false;
+            state.y = 0; state.velY = 0; state.fuel = 1.0;
+            rocketGroup.position.set(0, 0.4, 0);
+            flameGroup.visible = false;
+            controls.target.set(0, 4.5, 0);
+            camera.position.set(0, 7, 22);
+            launchBtn.innerText = '🚀 LAUNCH';
+            launchBtn.style.backgroundColor = '#16a34a';
+            updateTelemetry();
+        };
+
+        window.addEventListener('resize', () => {
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (state.isLaunched && state.fuel > 0 && state.throttle > 0) {
+                const accel = ((
