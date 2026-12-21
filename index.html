@@ -3,22 +3,48 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Mobile Optimized 3D Rocket</title>
+<title>3D Rocket Simulator</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
   body { width: 100vw; height: 100vh; overflow: hidden; background: #07090e; color: #f8fafc; font-family: monospace; }
   #canvas-container { width: 100%; height: 100%; display: block; }
-  #hud { position: fixed; top: 12px; left: 12px; pointer-events: none; z-index: 10; display: flex; flex-direction: column; gap: 6px; }
-  .metric { background: rgba(10, 15, 25, 0.85); border: 1px solid rgba(56, 189, 248, 0.3); padding: 6px 10px; border-radius: 4px; backdrop-filter: blur(4px); }
-  .label { font-size: 9px; color: #94a3b8; text-transform: uppercase; }
-  .value { font-size: 12px; font-weight: bold; color: #38bdf8; }
+  #hud { position: fixed; top: 16px; left: 16px; pointer-events: none; z-index: 10; display: flex; flex-direction: column; gap: 8px; }
+  .metric { background: rgba(10, 15, 25, 0.9); border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 14px; border-radius: 6px; backdrop-filter: blur(8px); }
+  .label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+  .value { font-size: 15px; font-weight: bold; color: #38bdf8; }
+  #controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; flex-wrap: wrap; gap: 10px; background: rgba(10, 15, 25, 0.95); padding: 12px 18px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); align-items: center; justify-content: center; }
+  .control-group { display: flex; flex-direction: column; gap: 4px; }
+  .control-group label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+  input[type="range"] { width: 120px; accent-color: #38bdf8; cursor: pointer; }
+  select, button { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 14px; border-radius: 4px; font-family: monospace; cursor: pointer; transition: all 0.2s; }
+  button:hover { border-color: #38bdf8; }
+  button.active { background: #0284c7; border-color: #38bdf8; }
 </style>
 </head>
 <body>
 <div id="canvas-container"></div>
 <div id="hud">
-  <div class="metric"><span class="label">PLATFORM</span><br><span class="value">Mobile Optimized WebGL</span></div>
-  <div class="metric"><span class="label">FPS</span><br><span class="value" id="fps">60</span></div>
+  <div class="metric"><span class="label">ACTIVE MODEL</span><br><span class="value" id="modelLabel">ISRO LVM3-M3</span></div>
+  <div class="metric"><span class="label">AXIS ROTATION</span><br><span class="value" id="axes">X: 0° Y: 0°</span></div>
+  <div class="metric"><span class="label">RENDER MODE</span><br><span class="value" id="modeVal">Solid Shaded</span></div>
+</div>
+<div id="controls">
+  <div class="control-group">
+    <label>Rocket Model</label>
+    <select id="rocketSelect">
+      <option value="lvm3">ISRO LVM3-M3</option>
+      <option value="falcon9">SpaceX Falcon 9</option>
+      <option value="starship">SpaceX Starship</option>
+      <option value="saturnv">NASA Saturn V</option>
+    </select>
+  </div>
+  <div class="control-group">
+    <label>Exploded View</label>
+    <input type="range" id="explodeSlider" min="0" max="1" step="0.01" value="0">
+  </div>
+  <button id="rotBtn" class="active">AUTO ROTATE</button>
+  <button id="wireBtn">WIREFRAME</button>
+  <button id="resetBtn">RESET</button>
 </div>
 
 <script type="importmap">
@@ -39,68 +65,170 @@
   scene.background = new THREE.Color(0x07090e);
 
   const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
-  camera.position.set(0, 0, 7);
+  camera.position.set(0, 0, 8);
 
-  // Mobile Pixel Ratio Cap for Performance
   const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
   renderer.setSize(window.innerWidth, window.innerHeight);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   container.appendChild(renderer.domElement);
 
   const controls = new OrbitControls(camera, renderer.domElement);
   controls.enableDamping = true;
   controls.dampingFactor = 0.05;
 
-  // Optimized Lighting
   const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
   scene.add(ambientLight);
 
-  const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
-  dirLight.position.set(3, 5, 3);
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
+  dirLight.position.set(5, 5, 5);
   scene.add(dirLight);
 
-  // Mobile-Friendly Mid-Poly Rocket Placeholder
   const rocketGroup = new THREE.Group();
   scene.add(rocketGroup);
 
-  // Core
-  const coreGeo = new THREE.CylinderGeometry(0.35, 0.45, 4.5, 16);
-  const coreMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.5, roughness: 0.2 });
-  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
-  rocketGroup.add(coreMesh);
+  let currentModel = 'lvm3';
+  let explodeAmount = 0;
+  let autoRotate = true;
+  let wireframe = false;
 
-  // Nose Cone
-  const coneGeo = new THREE.ConeGeometry(0.45, 1.2, 16);
-  const coneMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.2 });
-  const coneMesh = new THREE.Mesh(coneGeo, coneMat);
-  coneMesh.position.y = 2.85;
-  rocketGroup.add(coneMesh);
+  const materials = {
+    coreBlue: new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.5, roughness: 0.2, wireframe: wireframe }),
+    boosterWhite: new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4, roughness: 0.3, wireframe: wireframe }),
+    coneGray: new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.2, wireframe: wireframe }),
+    darkGray: new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.6, roughness: 0.3, wireframe: wireframe }),
+    interstage: new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.5, roughness: 0.4, wireframe: wireframe }),
+    accentRed: new THREE.MeshStandardMaterial({ color: 0xef4444, metalness: 0.4, roughness: 0.3, wireframe: wireframe })
+  };
 
-  // Boosters
-  const boosterGeo = new THREE.CylinderGeometry(0.2, 0.25, 3.5, 12);
-  const boosterMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4, roughness: 0.3 });
-  
-  const leftBooster = new THREE.Mesh(boosterGeo, boosterMat);
-  leftBooster.position.set(-0.6, -0.2, 0);
-  rocketGroup.add(leftBooster);
+  function updateMaterials() {
+    Object.values(materials).forEach(mat => mat.wireframe = wireframe);
+  }
 
-  const rightBooster = new THREE.Mesh(boosterGeo, boosterMat);
-  rightBooster.position.set(0.6, -0.2, 0);
-  rocketGroup.add(rightBooster);
+  function buildModel() {
+    while(rocketGroup.children.length > 0) { 
+      rocketGroup.remove(rocketGroup.children[0]); 
+    }
 
-  let lastTime = performance.now();
-  let frameCount = 0;
+    const slices = 20;
+    const e = explodeAmount;
 
-  function animate(time) {
+    if (currentModel === 'lvm3') {
+      const stageGroup = new THREE.Group();
+      
+      const coreGeo = new THREE.CylinderGeometry(0.35, 0.4, 4.0, slices);
+      const coreMesh = new THREE.Mesh(coreGeo, materials.coreBlue);
+      coreMesh.position.y = 0;
+      stageGroup.add(coreMesh);
+
+      const boostGeo = new THREE.CylinderGeometry(0.2, 0.25, 3.5, slices);
+      const leftBoost = new THREE.Mesh(boostGeo, materials.boosterWhite);
+      leftBoost.position.set(-0.6, 0.2, 0);
+      const rightBoost = new THREE.Mesh(boostGeo, materials.boosterWhite);
+      rightBoost.position.set(0.6, 0.2, 0);
+      stageGroup.add(leftBoost, rightBoost);
+
+      const fairingGeo = new THREE.ConeGeometry(0.35, 1.2, slices);
+      const fairing = new THREE.Mesh(fairingGeo, materials.coneGray);
+      fairing.position.y = 2.6;
+      stageGroup.add(fairing);
+
+      leftBoost.position.x = -0.6 - e * 0.8;
+      rightBoost.position.x = 0.6 + e * 0.8;
+      fairing.position.y = 2.6 + e * 1.5;
+      
+      rocketGroup.add(stageGroup);
+    } else if (currentModel === 'falcon9') {
+      const stageGeo = new THREE.CylinderGeometry(0.3, 0.35, 3.5, slices);
+      const stage1 = new THREE.Mesh(stageGeo, materials.boosterWhite);
+      stage1.position.y = -0.5;
+
+      const interstage = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.4, slices), materials.interstage);
+      interstage.position.y = 1.6 + e * 0.5;
+
+      const stage2 = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 1.5, slices), materials.boosterWhite);
+      stage2.position.y = 2.5 + e * 1.5;
+
+      const fairing = new THREE.Mesh(new THREE.ConeGeometry(0.25, 1.0, slices), materials.coreBlue);
+      fairing.position.y = 3.75 + e * 3.0;
+
+      rocketGroup.add(stage1, interstage, stage2, fairing);
+    } else if (currentModel === 'starship') {
+      const booster = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 3.0, slices), materials.boosterWhite);
+      booster.position.y = -0.8;
+
+      const interstage = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.2, slices), materials.darkGray);
+      interstage.position.y = 0.8 + e * 0.5;
+
+      const ship = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 2.0, slices), materials.boosterWhite);
+      ship.position.y = 1.9 + e * 1.5;
+
+      const nose = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.8, slices), materials.coneGray);
+      nose.position.y = 3.3 + e * 3.0;
+
+      rocketGroup.add(booster, interstage, ship, nose);
+    } else if (currentModel === 'saturnv') {
+      const s1 = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 2.5, slices), materials.boosterWhite);
+      s1.position.y = -1.0;
+
+      const s2 = new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.45, 2.0, slices), materials.coreBlue);
+      s2.position.y = 1.0 + e * 1.0;
+
+      const s3 = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.4, 1.5, slices), materials.boosterWhite);
+      s3.position.y = 2.75 + e * 2.5;
+
+      const lunar = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.8, slices), materials.darkGray);
+      lunar.position.y = 3.9 + e * 4.0;
+
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.25, 0.6, slices), materials.accentRed);
+      cap.position.y = 4.6 + e * 5.5;
+
+      rocketGroup.add(s1, s2, s3, lunar, cap);
+    }
+  }
+
+  buildModel();
+
+  document.getElementById('rocketSelect').addEventListener('change', e => {
+    currentModel = e.target.value;
+    document.getElementById('modelLabel').textContent = e.target.options[e.target.selectedIndex].text;
+    buildModel();
+  });
+
+  document.getElementById('explodeSlider').addEventListener('input', e => {
+    explodeAmount = parseFloat(e.target.value);
+    buildModel();
+  });
+
+  document.getElementById('rotBtn').addEventListener('click', function() { 
+    autoRotate = !autoRotate; 
+    this.classList.toggle('active', autoRotate); 
+  });
+
+  document.getElementById('wireBtn').addEventListener('click', function() { 
+    wireframe = !wireframe; 
+    this.classList.toggle('active', wireframe); 
+    updateMaterials();
+    document.getElementById('modeVal').textContent = wireframe ? 'Wireframe' : 'Solid Shaded';
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', () => { 
+    rocketGroup.rotation.set(0, 0, 0); 
+    explodeAmount = 0; 
+    document.getElementById('explodeSlider').value = 0; 
+    buildModel(); 
+  });
+
+  function animate() {
     requestAnimationFrame(animate);
     controls.update();
 
-    frameCount++;
-    if (time - lastTime >= 1000) {
-      document.getElementById('fps').textContent = Math.round((frameCount * 1000) / (time - lastTime));
-      frameCount = 0;
-      lastTime = time;
+    if (autoRotate) {
+      rocketGroup.rotation.y += 0.005;
     }
+
+    const rotXDeg = Math.round((rocketGroup.rotation.x * 180 / Math.PI) % 360);
+    const rotYDeg = Math.round((rocketGroup.rotation.y * 180 / Math.PI) % 360);
+    document.getElementById('axes').textContent = `X: ${rotXDeg}° Y: ${rotYDeg}°`;
 
     renderer.render(scene, camera);
   }
@@ -114,3 +242,4 @@
 </script>
 </body>
 </html>
+
