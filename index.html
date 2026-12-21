@@ -3,17 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>4-Rocket 3D CAD Studio</title>
+<title>Solid 3D Aerospace CAD Studio</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-body { width: 100vw; height: 100vh; overflow: hidden; background: #030712; color: #f8fafc; font-family: monospace; }
+body { width: 100vw; height: 100vh; overflow: hidden; background: #07090e; color: #f8fafc; font-family: monospace; }
 #canvas { width: 100%; height: 100%; display: block; }
 #hud { position: fixed; top: 16px; left: 16px; pointer-events: none; z-index: 10; display: flex; flex-direction: column; gap: 8px; }
-.metric { background: rgba(8, 15, 30, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 14px; border-radius: 6px; backdrop-filter: blur(8px); }
+.metric { background: rgba(10, 15, 25, 0.9); border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 14px; border-radius: 6px; backdrop-filter: blur(8px); }
 .label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
 .value { font-size: 16px; font-weight: bold; color: #38bdf8; }
-#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; flex-wrap: wrap; gap: 8px; background: rgba(8, 15, 30, 0.9); padding: 10px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); justify-content: center; }
-button, select { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 14px; border-radius: 4px; font-family: monospace; cursor: pointer; transition: all 0.2s; }
+#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; flex-wrap: wrap; gap: 12px; background: rgba(10, 15, 25, 0.95); padding: 12px 18px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); align-items: center; justify-content: center; }
+.control-group { display: flex; flex-direction: column; gap: 4px; }
+.control-group label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
+input[type="range"] { width: 120px; accent-color: #38bdf8; cursor: pointer; }
+select, button { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 14px; border-radius: 4px; font-family: monospace; cursor: pointer; transition: all 0.2s; }
+button:hover { border-color: #38bdf8; }
 button.active { background: #0284c7; border-color: #38bdf8; }
 </style>
 </head>
@@ -21,19 +25,26 @@ button.active { background: #0284c7; border-color: #38bdf8; }
 <canvas id="canvas"></canvas>
 <div id="hud">
   <div class="metric"><span class="label">ACTIVE MODEL</span><br><span class="value" id="modelLabel">ISRO LVM3-M3</span></div>
-  <div class="metric"><span class="label">AXIS ROTATION</span><br><span class="value" id="axes">X: 0° Y: 0°</span></div>
-  <div class="metric"><span class="label">MESH COUNT</span><br><span class="value" id="count">Vertices: 0</span></div>
+  <div class="metric"><span class="label">AXIS ROTATION</span><br><span class="value" id="axes">X: 29° Y: 0°</span></div>
+  <div class="metric"><span class="label">RENDER MODE</span><br><span class="value" id="modeVal">Solid Shaded</span></div>
 </div>
 <div id="controls">
-  <select id="rocketSelect">
-    <option value="lvm3">ISRO LVM3-M3</option>
-    <option value="falcon9">SpaceX Falcon 9</option>
-    <option value="starship">SpaceX Starship</option>
-    <option value="saturnv">NASA Saturn V</option>
-  </select>
+  <div class="control-group">
+    <label>Rocket Model</label>
+    <select id={rocketSelect}>
+      <option value="lvm3">ISRO LVM3-M3</option>
+      <option value="falcon9">SpaceX Falcon 9</option>
+      <option value="starship">SpaceX Starship</option>
+      <option value="saturnv">NASA Saturn V</option>
+    </select>
+  </div>
+  <div class="control-group">
+    <label>Exploded View</label>
+    <input type="range" id="explodeSlider" min="0" max="1" step="0.01" value="0">
+  </div>
   <button id="rotBtn" class="active">AUTO ROTATE</button>
   <button id="wireBtn">WIREFRAME</button>
-  <button id="resetBtn">CENTER MODEL</button>
+  <button id="resetBtn">RESET</button>
 </div>
 <script>
 const canvas = document.getElementById('canvas');
@@ -47,12 +58,14 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+// Camera setup
 let rotX = 0.5, rotY = 0, rotZ = 0;
 let autoRotate = true;
 let wireframe = false;
 let isDragging = false;
 let lastX, lastY;
 let currentModel = 'lvm3';
+let explodeAmount = 0;
 
 window.addEventListener('mousedown', e => { isDragging = true; lastX = e.clientX; lastY = e.clientY; autoRotate = false; document.getElementById('rotBtn').classList.remove('active'); });
 window.addEventListener('mousemove', e => {
@@ -67,11 +80,21 @@ window.addEventListener('mouseup', () => isDragging = false);
 document.getElementById('rocketSelect').addEventListener('change', e => {
   currentModel = e.target.value;
   document.getElementById('modelLabel').textContent = e.target.options[e.target.selectedIndex].text;
-  buildRocketMesh();
+  buildModel();
 });
+
+document.getElementById('explodeSlider').addEventListener('input', e => {
+  explodeAmount = parseFloat(e.target.value);
+  buildModel();
+});
+
 document.getElementById('rotBtn').addEventListener('click', function() { autoRotate = !autoRotate; this.classList.toggle('active', autoRotate); });
-document.getElementById('wireBtn').addEventListener('click', function() { wireframe = !wireframe; this.classList.toggle('active', wireframe); });
-document.getElementById('resetBtn').addEventListener('click', () => { rotX = 0.5; rotY = 0; rotZ = 0; });
+document.getElementById('wireBtn').addEventListener('click', function() { 
+  wireframe = !wireframe; 
+  this.classList.toggle('active', wireframe); 
+  document.getElementById('modeVal').textContent = wireframe ? 'Wireframe' : 'Solid Shaded';
+});
+document.getElementById('resetBtn').addEventListener('click', () => { rotX = 0.5; rotY = 0; rotZ = 0; explodeAmount = 0; document.getElementById('explodeSlider').value = 0; buildModel(); });
 
 function rotatePoint(x, y, z, rx, ry, rz) {
   let cos = Math.cos(rx), sin = Math.sin(rx);
@@ -97,163 +120,207 @@ function project(pt) {
   return {
     x: width / 2 + pt.x * scale,
     y: height / 2 + pt.y * scale,
+    z: pt.z,
     scale: scale
   };
 }
 
-let rocketGeometry = [];
-let sliceCounts = [];
+let faces = [];
 
-function buildRocketMesh() {
-  rocketGeometry = [];
-  sliceCounts = [];
+interface Face {
+  vertices: {x:number, y:number, z:number}[];
+  color: string;
+  z: number;
+}
+
+function buildModel() {
+  faces = [];
   const slices = 16;
+  const e = explodeAmount;
 
   if (currentModel === 'lvm3') {
-    // Stage 1 (Core) + S200 Boosters
-    addCylinderSegment(0, -100, 26, 26, slices);
-    addCylinderSegment(-100, 0, 22, 26, slices); // Interstage
-    addCylinderSegment(0, 70, 22, 18, slices); // Cryo Stage
-    addCylinderSegment(70, 110, 15, 15, slices); // Avionics
-    addConeSegment(110, 60, 15, slices); // Payload Fairing
-
-    // S200 Boosters (Left & Right)
+    // S200 Boosters
     for (let side = -1; side <= 1; side += 2) {
-      addCylinderSegment(-90, 10, 8, 8, slices, side * 34, 0);
-      addConeSegment(10, 30, 8, slices, side * 34, 0);
+      addCapsule(-90 + e*50, 20 + e*50, 8, 8, slices, side*34, 0, '#e2e8f0');
     }
+    // L110 Core
+    addCapsule(-110 - e*30, 0, 25, 25, slices, 0, 0, '#38bdf8');
+    // C25 Cryo
+    addCapsule(10 + e*20, 80 + e*30, 22, 18, slices, 0, 0, '#f1f5f9');
+    // Avionics & Fairing
+    addCapsule(90 + e*70, 160 + e*80, 16, 10, slices, 0, 0, '#64748b');
   } else if (currentModel === 'falcon9') {
-    // Octaweb + Main Stage + Interstage + Stage 2 + Fairing
-    addCylinderSegment(-140, 20, 24, 24, slices); // Stage 1
-    addCylinderSegment(20, 40, 22, 22, slices); // Interstage
-    addCylinderSegment(40, 100, 18, 18, slices); // Stage 2
-    addConeSegment(100, 50, 18, slices); // Fairing
+    // Stage 1
+    addCapsule(-130 - e*50, 0, 24, 24, slices, 0, 0, '#f8fafc');
     // Grid fins
-    addBox(12, 90, 8, 4, 30, slices);
-    addBox(-12, 90, 8, 4, 30, slices);
+    addBox(14, 0 - e*20, 0, 4, 8, 20, '#cbd5e1');
+    addBox(-14, 0 - e*20, 0, 4, 8, 20, '#cbd5e1');
+    // Interstage
+    addCapsule(5 + e*20, 25 + e*40, 22, 22, slices, 0, 0, '#0f172a');
+    // Stage 2
+    addCapsule(30 + e*60, 90 + e*80, 18, 18, slices, 0, 0, '#f8fafc');
+    // Fairing
+    addCapsule(95 + e*100, 145 + e*120, 18, 5, slices, 0, 0, '#38bdf8');
   } else if (currentModel === 'starship') {
-    // Single massive cylinder + Interstage ring + Nose cone
-    addCylinderSegment(-140, 80, 28, 28, slices); // Booster + Ship
-    addConeSegment(80, 70, 28, slices); // Ogive nose cone
-    // Grid fins at top
-    addBox(15, 130, 12, 6, 40, slices);
-    addBox(-15, 130, 12, 6, 40, slices);
+    // Super Heavy & Ship
+    addCapsule(-140 - e*50, 60 + e*50, 28, 28, slices, 0, 0, '#94a3b8');
+    // Interstage Ring
+    addCapsule(65 + e*70, 80 + e*80, 28, 28, slices, 0, 0, '#0f172a');
+    // Ship Body & Nose
+    addCapsule(85 + e*100, 170 + e*130, 28, 6, slices, 0, 0, '#cbd5e1');
   } else if (currentModel === 'saturnv') {
-    // S-IC -> S-II -> S-IVB -> IU -> LEM -> CSM
-    addCylinderSegment(-160, -40, 32, 28, slices); // S-IC
-    addCylinderSegment(-40, 60, 28, 25, slices); // S-II
-    addCylinderSegment(60, 110, 25, 25, slices); // S-IVB
-    addCylinderSegment(110, 120, 24, 24, slices); // IU
-    addConeSegment(120, 50, 24, slices); // LEM adapter & CSM
+    // S-IC
+    addCapsule(-150 - e*60, -20 - e*30, 32, 28, slices, 0, 0, '#e2e8f0');
+    // S-II
+    addCapsule(-10 - e*10, 60 + e*20, 28, 25, slices, 0, 0, '#3b82f6');
+    // S-IVB
+    addCapsule(70 + e*40, 120 + e*70, 25, 23, slices, 0, 0, '#f8fafc');
+    // CSM
+    addCapsule(125 + e*90, 175 + e*120, 18, 8, slices, 0, 0, '#dc2626');
   }
-
-  document.getElementById('count').textContent = 'Vertices: ' + rocketGeometry.length;
 }
 
-function addCylinderSegment(bottomY, topY, bottomR, topR, slices, offsetX = 0, offsetZ = 0) {
+function addCapsule(botY, topY, botR, topR, slices, offsetX, offsetZ, hexColor) {
   const stacks = 10;
+  const verts = [];
+  
   for (let i = 0; i <= stacks; i++) {
     const t = i / stacks;
-    const y = bottomY + t * (topY - bottomY);
-    const r = bottomR + t * (topR - bottomR);
+    const y = botY + t * (topY - botY);
+    const r = botR + t * (topR - botR);
+    const ring = [];
     for (let j = 0; j < slices; j++) {
       const theta = (j / slices) * Math.PI * 2;
-      rocketGeometry.push({ x: offsetX + Math.cos(theta) * r, y: y, z: offsetZ + Math.sin(theta) * r });
+      ring.push({
+        x: offsetX + Math.cos(theta) * r,
+        y: y,
+        z: offsetZ + Math.sin(theta) * r
+      });
     }
+    verts.push(ring);
   }
-  sliceCounts.push(slices);
-}
 
-function addConeSegment(baseY, height, baseR, slices, offsetX = 0, offsetZ = 0) {
-  const steps = 8;
-  for (let i = 0; i <= steps; i++) {
-    const t = i / steps;
-    const y = baseY + t * height;
-    const r = baseR * (1 - t * 0.95);
+  // Create quad faces
+  for (let i = 0; i < stacks; i++) {
     for (let j = 0; j < slices; j++) {
-      const theta = (j / slices) * Math.PI * 2;
-      rocketGeometry.push({ x: offsetX + Math.cos(theta) * r, y: y, z: offsetZ + Math.sin(theta) * r });
+      const nextJ = (j + 1) % slices;
+      const v0 = verts[i][j];
+      const v1 = verts[i][nextJ];
+      const v2 = verts[i+1][nextJ];
+      const v3 = verts[i+1][j];
+      faces.push({ vertices: [v0, v1, v2, v3], color: hexColor, z: (v0.z + v1.z + v2.z + v3.z) / 4 });
     }
   }
-  sliceCounts.push(slices);
+  
+  // Cap Bottom
+  if (botR > 0) {
+    const capVerts = verts[0];
+    const center = { x: offsetX, y: botY, z: offsetZ };
+    for(let j = 0; j < slices; j++) {
+      faces.push({ vertices: [center, capVerts[j], capVerts[(j+1)%slices]], color: hexColor, z: center.z });
+    }
+  }
 }
 
-function addBox(x, y, z, w, h, slices) {
-  rocketGeometry.push({ x: x - w, y: y, z: z - w });
-  rocketGeometry.push({ x: x + w, y: y, z: z - w });
-  rocketGeometry.push({ x: x + w, y: y, z: z + w });
-  rocketGeometry.push({ x: x - w, y: y, z: z + w });
-  rocketGeometry.push({ x: x - w, y: y + h, z: z - w });
-  rocketGeometry.push({ x: x + w, y: y + h, z: z - w });
-  rocketGeometry.push({ x: x + w, y: y + h, z: z + w });
-  rocketGeometry.push({ x: x - w, y: y + h, z: z + w });
-  sliceCounts.push(4);
+function addBox(x, y, z, w, h, d, hexColor) {
+  const hw = w/2, hh = h/2, hd = d/2;
+  const v = [
+    {x: x-hw, y: y-hh, z: z-hd}, {x: x+hw, y: y-hh, z: z-hd},
+    {x: x+hw, y: y+hh, z: z-hd}, {x: x-hw, y: y+hh, z: z-hd},
+    {x: x-hw, y: y-hh, z: z+hd}, {x: x+hw, y: y-hh, z: z+hd},
+    {x: x+hw, y: y+hh, z: z+hd}, {x: x-hw, y: y+hh, z: z+hd}
+  ];
+  const f = [
+    [0,1,2,3], [1,5,6,2], [5,4,7,6], [4,0,3,7], [3,2,6,7], [4,5,1,0]
+  ];
+  f.forEach(idx => {
+    const vs = idx.map(i => v[i]);
+    const zAvg = vs.reduce((acc, c) => acc + c.z, 0) / 4;
+    faces.push({ vertices: vs, color: hexColor, z: zAvg });
+  });
 }
 
-buildRocketMesh();
+buildModel();
+
+function parseColor(hex) {
+  const num = parseInt(hex.replace('#',''), 16);
+  return { R: (num >> 16) & 255, G: (num >> 8) & 255, B: num & 255 };
+}
+
+function hexToRgba(hex, alpha) {
+  const c = parseColor(hex);
+  return `rgba(${c.R}, ${c.G}, ${c.B}, ${alpha})`;
+}
 
 function render() {
-  ctx.fillStyle = '#030712';
+  ctx.fillStyle = '#07090e';
   ctx.fillRect(0, 0, width, height);
 
-  if (autoRotate) rotY += 0.01;
+  if (autoRotate) rotY += 0.008;
 
   document.getElementById('axes').textContent = 
     'X: ' + Math.round(rotX * 180 / Math.PI) % 360 + '° ' +
     'Y: ' + Math.round(rotY * 180 / Math.PI) % 360 + '°';
 
-  const transformed = rocketGeometry.map(pt => {
-    const r = rotatePoint(pt.x, pt.y, pt.z, rotX, rotY, rotZ);
-    return project(r);
+  // Transform all vertices
+  const projectedFaces = faces.map(f => {
+    const projVerts = f.vertices.map(v => {
+      const r = rotatePoint(v.x, v.y, v.z, rotX, rotY, rotZ);
+      return project(r);
+    });
+    
+    // Calculate face Z center for sorting (Painter's algorithm)
+    const avgZ = projVerts.reduce((sum, p) => sum + p.z, 0) / projVerts.length;
+    
+    // Simple Lighting (Face normal dot product with directional light)
+    const v0 = projVerts[0], v1 = projVerts[1], v2 = projVerts[2];
+    const edge1 = { x: v1.x - v0.x, y: v1.y - v0.y, z: v1.z - v0.z };
+    const edge2 = { x: v2.x - v0.x, y: v2.y - v0.y, z: v2.z - v0.z };
+    const normal = {
+      x: edge1.y * edge2.z - edge1.z * edge2.y,
+      y: edge1.z * edge2.x - edge1.x * edge2.z,
+      z: edge1.x * edge2.y - edge1.y * edge2.x
+    };
+    const len = Math.sqrt(normal.x*normal.x + normal.y*normal.y + normal.z*normal.z) || 1;
+    const nx = normal.x/len, ny = normal.y/len, nz = normal.z/len;
+    
+    // Light source coming from top-right-front
+    const dot = Math.max(0.2, (nx*0.5 + ny*0.5 + nz*0.7));
+
+    return { verts: projVerts, color: f.color, z: avgZ, light: dot };
   });
 
-  ctx.strokeStyle = '#38bdf8';
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
-  ctx.lineWidth = wireframe ? 1.2 : 0.8;
+  // Painter's algorithm: Back-to-front sorting
+  projectedFaces.sort((a, b) => a.z - b.z);
 
-  let offset = 0;
-  for (const slices of sliceCounts) {
-    if (slices === 4) {
-      if (offset + 7 < transformed.length) {
-        ctx.beginPath();
-        drawRectFace(ctx, transformed[offset], transformed[offset+1], transformed[offset+5], transformed[offset+4]);
-        ctx.stroke();
-      }
-      offset += 8;
-      continue;
-    }
-    const stacks = Math.floor(slices / 2);
-    for (let i = 0; i < slices; i++) {
-      for (let j = 0; j < stacks; j++) {
-        const idx1 = offset + j * slices + i;
-        const idx2 = offset + j * slices + ((i + 1) % slices);
-        const idx3 = offset + (j + 1) * slices + ((i + 1) % slices);
-        const idx4 = offset + (j + 1) * slices + i;
+  projectedFaces.forEach(f => {
+    ctx.beginPath();
+    f.verts.forEach((v, idx) => {
+      if (idx === 0) ctx.moveTo(v.x, v.y);
+      else ctx.lineTo(v.x, v.y);
+    });
+    ctx.closePath();
 
-        if (idx4 < transformed.length) {
-          ctx.beginPath();
-          ctx.moveTo(transformed[idx1].x, transformed[idx1].y);
-          ctx.lineTo(transformed[idx2].x, transformed[idx2].y);
-          ctx.lineTo(transformed[idx3].x, transformed[idx3].y);
-          ctx.lineTo(transformed[idx4].x, transformed[idx4].y);
-          ctx.closePath();
-          ctx.stroke();
-          if (!wireframe) ctx.fill();
-        }
-      }
+    if (wireframe) {
+      ctx.strokeStyle = f.color;
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+    } else {
+      const c = parseColor(f.color);
+      // Apply lighting
+      const r = Math.min(255, Math.floor(c.R * f.light));
+      const g = Math.min(255, Math.floor(c.G * f.light));
+      const b = Math.min(255, Math.floor(c.B * f.light));
+      
+      ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+      ctx.fill();
+      ctx.strokeStyle = '#000';
+      ctx.lineWidth = 0.2;
+      ctx.stroke();
     }
-    offset += (slices + 1) * slices;
-  }
+  });
 
   requestAnimationFrame(render);
-}
-
-function drawRectFace(ctx, p1, p2, p3, p4) {
-  ctx.moveTo(p1.x, p1.y);
-  ctx.lineTo(p2.x, p2.y);
-  ctx.lineTo(p3.x, p3.y);
-  ctx.lineTo(p4.x, p4.y);
-  ctx.closePath();
 }
 
 render();
