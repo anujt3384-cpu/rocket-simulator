@@ -2,270 +2,115 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Solid 3D Aerospace CAD Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Mobile Optimized 3D Rocket</title>
 <style>
-* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-body { width: 100vw; height: 100vh; overflow: hidden; background: #07090e; color: #f8fafc; font-family: monospace; }
-#canvas { width: 100%; height: 100%; display: block; }
-#hud { position: fixed; top: 16px; left: 16px; pointer-events: none; z-index: 10; display: flex; flex-direction: column; gap: 8px; }
-.metric { background: rgba(10, 15, 25, 0.9); border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 14px; border-radius: 6px; backdrop-filter: blur(8px); }
-.label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
-.value { font-size: 16px; font-weight: bold; color: #38bdf8; }
-#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; flex-wrap: wrap; gap: 12px; background: rgba(10, 15, 25, 0.95); padding: 12px 18px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); align-items: center; justify-content: center; }
-.control-group { display: flex; flex-direction: column; gap: 4px; }
-.control-group label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
-input[type="range"] { width: 120px; accent-color: #38bdf8; cursor: pointer; }
-select, button { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 14px; border-radius: 4px; font-family: monospace; cursor: pointer; transition: all 0.2s; }
-button:hover { border-color: #38bdf8; }
-button.active { background: #0284c7; border-color: #38bdf8; }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  body { width: 100vw; height: 100vh; overflow: hidden; background: #07090e; color: #f8fafc; font-family: monospace; }
+  #canvas-container { width: 100%; height: 100%; display: block; }
+  #hud { position: fixed; top: 12px; left: 12px; pointer-events: none; z-index: 10; display: flex; flex-direction: column; gap: 6px; }
+  .metric { background: rgba(10, 15, 25, 0.85); border: 1px solid rgba(56, 189, 248, 0.3); padding: 6px 10px; border-radius: 4px; backdrop-filter: blur(4px); }
+  .label { font-size: 9px; color: #94a3b8; text-transform: uppercase; }
+  .value { font-size: 12px; font-weight: bold; color: #38bdf8; }
 </style>
 </head>
 <body>
-<canvas id="canvas"></canvas>
+<div id="canvas-container"></div>
 <div id="hud">
-  <div class="metric"><span class="label">ACTIVE MODEL</span><br><span class="value" id="modelLabel">ISRO LVM3</span></div>
-  <div class="metric"><span class="label">AXIS ROTATION</span><br><span class="value" id="axes">X: 0° Y: 0°</span></div>
-  <div class="metric"><span class="label">RENDER MODE</span><br><span class="value" id="modeVal">Solid Shaded</span></div>
+  <div class="metric"><span class="label">PLATFORM</span><br><span class="value">Mobile Optimized WebGL</span></div>
+  <div class="metric"><span class="label">FPS</span><br><span class="value" id="fps">60</span></div>
 </div>
-<div id="controls">
-  <div class="control-group">
-    <label>Rocket Model</label>
-    <select id="rocketSelect">
-      <option value="lvm3">ISRO LVM3-M3</option>
-      <option value="falcon9">SpaceX Falcon 9</option>
-      <option value="starship">SpaceX Starship</option>
-      <option value="saturnv">NASA Saturn V</option>
-    </select>
-  </div>
-  <div class="control-group">
-    <label>Exploded View</label>
-    <input type="range" id="explodeSlider" min="0" max="1" step="0.01" value="0">
-  </div>
-  <button id="rotBtn" class="active">AUTO ROTATE</button>
-  <button id="wireBtn">WIREFRAME</button>
-  <button id="resetBtn">RESET</button>
-</div>
-<script>
-const canvas = document.getElementById('canvas');
-const ctx = canvas.getContext('2d');
-let width, height;
 
-function resize() {
-  width = canvas.width = window.innerWidth;
-  height = canvas.height = window.innerHeight;
-}
-window.addEventListener('resize', resize);
-resize();
-
-let rotX = 0.5, rotY = 0, rotZ = 0;
-let autoRotate = true;
-let wireframe = false;
-let isDragging = false;
-let lastX, lastY;
-let currentModel = 'lvm3';
-let explodeAmount = 0;
-
-window.addEventListener('mousedown', e => { isDragging = true; lastX = e.clientX; lastY = e.clientY; autoRotate = false; document.getElementById('rotBtn').classList.remove('active'); });
-window.addEventListener('mousemove', e => {
-  if (!isDragging) return;
-  rotY += (e.clientX - lastX) * 0.005;
-  rotX += (e.clientY - lastY) * 0.005;
-  lastX = e.clientX;
-  lastY = e.clientY;
-});
-window.addEventListener('mouseup', () => isDragging = false);
-
-document.getElementById('rocketSelect').addEventListener('change', e => {
-  currentModel = e.target.value;
-  document.getElementById('modelLabel').textContent = e.target.options[e.target.selectedIndex].text;
-  buildModel();
-});
-
-document.getElementById('explodeSlider').addEventListener('input', e => {
-  explodeAmount = parseFloat(e.target.value);
-  buildModel();
-});
-
-document.getElementById('rotBtn').addEventListener('click', function() { autoRotate = !autoRotate; this.classList.toggle('active', autoRotate); });
-document.getElementById('wireBtn').addEventListener('click', function() { 
-  wireframe = !wireframe; 
-  this.classList.toggle('active', wireframe); 
-  document.getElementById('modeVal').textContent = wireframe ? 'Wireframe' : 'Solid Shaded';
-});
-document.getElementById('resetBtn').addEventListener('click', () => { rotX = 0.5; rotY = 0; rotZ = 0; explodeAmount = 0; document.getElementById('explodeSlider').value = 0; buildModel(); });
-
-function rotatePoint(x, y, z, rx, ry, rz) {
-  let cos = Math.cos(rx), sin = Math.sin(rx);
-  let y1 = y * cos - z * sin;
-  let z1 = y * sin + z * cos;
-  y = y1; z = z1;
-
-  cos = Math.cos(ry); sin = Math.sin(ry);
-  let x1 = x * cos + z * sin;
-  z1 = -x * sin + z * cos;
-  x = x1; z = z1;
-
-  cos = Math.cos(rz); sin = Math.sin(rz);
-  x1 = x * cos - y * sin;
-  y1 = x * sin + y * cos;
-  return { x: x1, y: y1, z: z };
-}
-
-function project(pt) {
-  const fov = 400;
-  const zOffset = 300;
-  const scale = fov / Math.max(50, pt.z + zOffset);
-  return {
-    x: width / 2 + pt.x * scale,
-    y: height / 2 - pt.y * scale, // Y-up coordinate system
-    z: pt.z,
-    scale: scale
-  };
-}
-
-let faces = [];
-
-function buildModel() {
-  faces = [];
-  const slices = 20;
-  const e = explodeAmount;
-
-  if (currentModel === 'lvm3') {
-    addCylinder(-150 - e*40, 260, 18, slices, -40, '#cbd5e1');
-    addCone(110 - e*40, 40, 18, slices, -40, '#94a3b8');
-    addCylinder(-150 - e*40, 260, 18, slices, 40, '#cbd5e1');
-    addCone(110 - e*40, 40, 18, slices, 40, '#94a3b8');
-    addCylinder(-180, 240, 24, slices, 0, '#38bdf8');
-    addCylinder(60 + e*50, 60, 22, slices, 0, '#f1f5f9');
-    addCone(120 + e*90, 80, 22, slices, 0, '#64748b');
-  } else if (currentModel === 'falcon9') {
-    addCylinder(-160, 240, 22, slices, 0, '#f8fafc');
-    addCylinder(80 + e*30, 30, 20, slices, 0, '#334155');
-    addCylinder(110 + e*60, 100, 18, slices, 0, '#f8fafc');
-    addCone(210 + e*90, 60, 18, slices, 0, '#38bdf8');
-  } else if (currentModel === 'starship') {
-    addCylinder(-180, 220, 28, slices, 0, '#cbd5e1');
-    addCylinder(40 + e*40, 25, 28, slices, 0, '#475569');
-    addCylinder(65 + e*70, 120, 26, slices, 0, '#f1f5f9');
-    addCone(185 + e*120, 50, 26, slices, 0, '#cbd5e1');
-  } else if (currentModel === 'saturnv') {
-    addCylinder(-180, 160, 32, slices, 0, '#e2e8f0');
-    addCylinder(-20 + e*40, 120, 28, slices, 0, '#0284c7');
-    addCylinder(100 + e*70, 90, 24, slices, 0, '#f8fafc');
-    addCylinder(190 + e*100, 40, 20, slices, 0, '#94a3b8');
-    addCone(230 + e*120, 40, 20, slices, 0, '#ef4444');
-  }
-}
-
-function addCylinder(baseY, heightVal, radius, slices, offset, hexColor) {
-  const stacks = 12;
-  const verts = [];
-  for (let i = 0; i <= stacks; i++) {
-    const y = baseY + (i / stacks) * heightVal;
-    const ring = [];
-    for (let j = 0; j < slices; j++) {
-      const theta = (j / slices) * Math.PI * 2;
-      ring.push({
-        x: offset + Math.cos(theta) * radius,
-        y: y,
-        z: Math.sin(theta) * radius
-      });
-    }
-    verts.push(ring);
-  }
-
-  for (let i = 0; i < stacks; i++) {
-    for (let j = 0; j < slices; j++) {
-      const nextJ = (j + 1) % slices;
-      const v0 = verts[i][j];
-      const v1 = verts[i][nextJ];
-      const v2 = verts[i+1][nextJ];
-      const v3 = verts[i+1][j];
-      faces.push({ vertices: [v0, v1, v2, v3], color: hexColor });
+<script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
     }
   }
-}
+</script>
 
-function addCone(baseY, heightVal, radius, slices, offset, hexColor) {
-  const stacks = 10;
-  const verts = [];
-  for (let i = 0; i <= stacks; i++) {
-    const y = baseY + (i / stacks) * heightVal;
-    const r = radius * (1 - i / stacks);
-    const ring = [];
-    for (let j = 0; j < slices; j++) {
-      const theta = (j / slices) * Math.PI * 2;
-      ring.push({
-        x: offset + Math.cos(theta) * r,
-        y: y,
-        z: Math.sin(theta) * r
-      });
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+  const container = document.getElementById('canvas-container');
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x07090e);
+
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  camera.position.set(0, 0, 7);
+
+  // Mobile Pixel Ratio Cap for Performance
+  const renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+  container.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.05;
+
+  // Optimized Lighting
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+  scene.add(ambientLight);
+
+  const dirLight = new THREE.DirectionalLight(0xffffff, 1.0);
+  dirLight.position.set(3, 5, 3);
+  scene.add(dirLight);
+
+  // Mobile-Friendly Mid-Poly Rocket Placeholder
+  const rocketGroup = new THREE.Group();
+  scene.add(rocketGroup);
+
+  // Core
+  const coreGeo = new THREE.CylinderGeometry(0.35, 0.45, 4.5, 16);
+  const coreMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, metalness: 0.5, roughness: 0.2 });
+  const coreMesh = new THREE.Mesh(coreGeo, coreMat);
+  rocketGroup.add(coreMesh);
+
+  // Nose Cone
+  const coneGeo = new THREE.ConeGeometry(0.45, 1.2, 16);
+  const coneMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.7, roughness: 0.2 });
+  const coneMesh = new THREE.Mesh(coneGeo, coneMat);
+  coneMesh.position.y = 2.85;
+  rocketGroup.add(coneMesh);
+
+  // Boosters
+  const boosterGeo = new THREE.CylinderGeometry(0.2, 0.25, 3.5, 12);
+  const boosterMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.4, roughness: 0.3 });
+  
+  const leftBooster = new THREE.Mesh(boosterGeo, boosterMat);
+  leftBooster.position.set(-0.6, -0.2, 0);
+  rocketGroup.add(leftBooster);
+
+  const rightBooster = new THREE.Mesh(boosterGeo, boosterMat);
+  rightBooster.position.set(0.6, -0.2, 0);
+  rocketGroup.add(rightBooster);
+
+  let lastTime = performance.now();
+  let frameCount = 0;
+
+  function animate(time) {
+    requestAnimationFrame(animate);
+    controls.update();
+
+    frameCount++;
+    if (time - lastTime >= 1000) {
+      document.getElementById('fps').textContent = Math.round((frameCount * 1000) / (time - lastTime));
+      frameCount = 0;
+      lastTime = time;
     }
-    verts.push(ring);
+
+    renderer.render(scene, camera);
   }
+  animate();
 
-  for (let i = 0; i < stacks; i++) {
-    for (let j = 0; j < slices; j++) {
-      const nextJ = (j + 1) % slices;
-      const v0 = verts[i][j];
-      const v1 = verts[i][nextJ];
-      const v2 = verts[i+1][nextJ];
-      const v3 = verts[i+1][j];
-      faces.push({ vertices: [v0, v1, v2, v3], color: hexColor });
-    }
-  }
-}
-
-buildModel();
-
-function parseColor(hex) {
-  const num = parseInt(hex.replace('#',''), 16);
-  return { R: (num >> 16) & 255, G: (num >> 8) & 255, B: num & 255 };
-}
-
-function render() {
-  ctx.fillStyle = '#07090e';
-  ctx.fillRect(0, 0, width, height);
-
-  if (autoRotate) rotY += 0.005;
-
-  document.getElementById('axes').textContent = 
-    'X: ' + Math.round(rotX * 180 / Math.PI) % 360 + '° ' +
-    'Y: ' + Math.round(rotY * 180 / Math.PI) % 360 + '°';
-
-  // Back-to-face depth sorting for painting polygons
-  const sortedFaces = faces.map(f => {
-    const projVerts = f.vertices.map(v => project(rotatePoint(v.x, v.y, v.z, rotX, rotY, rotZ)));
-    const avgZ = projVerts.reduce((sum, p) => sum + p.z, 0) / projVerts.length;
-    return { verts: projVerts, color: f.color, z: avgZ };
-  }).sort((a, b) => a.z - b.z);
-
-  sortedFaces.forEach(f => {
-    ctx.beginPath();
-    f.verts.forEach((v, idx) => {
-      if (idx === 0) ctx.moveTo(v.x, v.y);
-      else ctx.lineTo(v.x, v.y);
-    });
-    ctx.closePath();
-
-    if (wireframe) {
-      ctx.strokeStyle = f.color;
-      ctx.lineWidth = 0.8;
-      ctx.stroke();
-    } else {
-      ctx.fillStyle = f.color;
-      ctx.fill();
-      ctx.strokeStyle = '#000';
-      ctx.lineWidth = 0.5;
-      ctx.stroke();
-    }
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
   });
-
-  requestAnimationFrame(render);
-}
-
-render();
 </script>
 </body>
 </html>
