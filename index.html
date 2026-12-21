@@ -4,224 +4,335 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>3D Aerospace Rocket Studio</title>
+    <!-- Importmap fixes OrbitControls loading bug -->
+    <script type="importmap">
+    {
+        "imports": {
+            "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+            "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+        }
+    }
+    </script>
     <style>
         * {
             box-sizing: border-box;
             user-select: none;
             margin: 0;
             padding: 0;
+            -webkit-tap-highlight-color: transparent;
         }
 
         body, html {
             width: 100%;
             height: 100dvh;
             overflow: hidden;
-            background-color: #050811;
-            color: #e5e7eb;
+            background: #060b19;
+            color: #f8fafc;
             font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
 
-        #app {
-            display: flex;
-            flex-direction: column;
+        #canvas-container {
+            position: fixed;
+            inset: 0;
             width: 100vw;
             height: 100dvh;
+            z-index: 1;
+            /* Deep atmospheric twilight-to-space backdrop */
+            background: linear-gradient(180deg, #030712 0%, #0b1630 55%, #162a4a 85%, #1e3a5f 100%);
         }
 
-        /* 3D Canvas takes majority of screen on mobile */
-        #canvas-container {
-            flex: 1;
-            position: relative;
-            background: radial-gradient(circle at center, #111b2e 0%, #050811 100%);
-            overflow: hidden;
-            min-height: 55dvh;
-        }
-
-        /* Telemetry Overlay */
+        /* Top Glass Telemetry Bar */
         #telemetry {
-            position: absolute;
-            top: 10px;
-            left: 10px;
-            right: 10px;
-            background: rgba(5, 8, 17, 0.78);
-            border: 1px solid #283548;
-            padding: 8px 12px;
-            border-radius: 8px;
+            position: fixed;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            z-index: 10;
             display: flex;
             justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: rgba(10, 18, 35, 0.58);
+            border: 1px solid rgba(148, 163, 184, 0.2);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
             pointer-events: none;
-            backdrop-filter: blur(6px);
-            z-index: 10;
         }
 
         .tel-item {
-            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 58px;
         }
 
         .tel-label {
             font-size: 0.58rem;
-            color: #9ca3af;
+            color: #94a3b8;
+            letter-spacing: 0.8px;
             text-transform: uppercase;
-            letter-spacing: 0.5px;
+            font-weight: 600;
         }
 
         .tel-val {
-            font-size: 0.85rem;
+            font-size: 0.9rem;
             font-weight: 700;
-            color: #60a5fa;
-            font-family: monospace;
+            color: #38bdf8;
+            font-family: 'Courier New', monospace;
+            margin-top: 2px;
         }
 
+        /* Floating Error Box if WebGL fails */
+        #error-banner {
+            display: none;
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 50;
+            background: rgba(185, 28, 28, 0.92);
+            color: #fff;
+            padding: 14px 18px;
+            border-radius: 12px;
+            font-size: 0.82rem;
+            text-align: center;
+            max-width: 85%;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        /* Subtle Rotate Hint */
         #hint {
-            position: absolute;
-            bottom: 8px;
+            position: fixed;
+            top: 76px;
             left: 50%;
             transform: translateX(-50%);
+            z-index: 10;
             font-size: 0.65rem;
-            color: #9ca3af;
-            background: rgba(0, 0, 0, 0.55);
-            padding: 4px 10px;
-            border-radius: 12px;
+            color: rgba(226, 232, 240, 0.75);
+            background: rgba(15, 23, 42, 0.45);
+            padding: 4px 12px;
+            border-radius: 20px;
+            border: 1px solid rgba(148, 163, 184, 0.15);
             pointer-events: none;
             white-space: nowrap;
         }
 
-        /* Error Banner if WebGL/CDN fails */
-        #error-banner {
-            display: none;
-            position: absolute;
-            top: 50%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            background: rgba(220, 38, 38, 0.92);
-            color: white;
-            padding: 12px 16px;
-            border-radius: 8px;
-            font-size: 0.8rem;
-            text-align: center;
-            z-index: 30;
-            max-width: 85%;
+        /* Floating Bottom Dock */
+        #bottom-dock {
+            position: fixed;
+            left: 10px;
+            right: 10px;
+            bottom: 10px;
+            z-index: 20;
+            border-radius: 18px;
+            background: rgba(10, 17, 32, 0.78);
+            border: 1px solid rgba(148, 163, 184, 0.22);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+            overflow: hidden;
+            transition: transform 0.3s ease;
         }
 
-        /* Bottom Control Deck (Mobile App Style) */
-        #controls-panel {
-            background: #0d131f;
-            border-top: 1px solid #1f2937;
+        /* Top Action Bar inside Dock (Always Visible) */
+        #dock-header {
+            display: flex;
+            gap: 8px;
             padding: 10px;
+            align-items: center;
+        }
+
+        .action-btn {
+            border: none;
+            border-radius: 12px;
+            padding: 11px 14px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+
+        .action-btn:active {
+            transform: scale(0.96);
+        }
+
+        #launchBtn {
+            flex: 2;
+            background: linear-gradient(135deg, #0ea5e9 0%, #2563eb 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 16px rgba(14, 165, 233, 0.4);
+        }
+
+        #launchBtn.active {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            box-shadow: 0 4px 16px rgba(245, 158, 11, 0.4);
+        }
+
+        #resetBtn {
+            flex: 1;
+            background: rgba(239, 68, 68, 0.18);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+        }
+
+        #togglePanelBtn {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.08);
+            color: #e2e8f0;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+        }
+
+        /* Expandable Build Controls */
+        #controls-body {
+            padding: 0 10px 12px 10px;
             display: flex;
             flex-direction: column;
             gap: 8px;
-            max-height: 45dvh;
+            border-top: 1px solid rgba(148, 163, 184, 0.12);
+            padding-top: 10px;
+            max-height: 36dvh;
             overflow-y: auto;
-            z-index: 20;
         }
 
-        .row-grid {
+        #controls-body.collapsed {
+            display: none;
+        }
+
+        .grid-2 {
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 8px;
         }
 
-        .control-box {
-            background: rgba(255, 255, 255, 0.04);
-            border: 1px solid #283548;
-            border-radius: 6px;
-            padding: 6px 8px;
+        .card {
+            background: rgba(255, 255, 255, 0.045);
+            border: 1px solid rgba(148, 163, 184, 0.14);
+            border-radius: 12px;
+            padding: 8px 10px;
         }
 
-        .control-box h3 {
+        .card-title {
             font-size: 0.62rem;
-            color: #9ca3af;
+            color: #94a3b8;
             text-transform: uppercase;
-            margin-bottom: 4px;
+            letter-spacing: 0.7px;
+            margin-bottom: 6px;
+            display: flex;
+            justify-content: space-between;
         }
 
         select {
             width: 100%;
-            background: #161f2c;
-            color: #ffffff;
-            border: 1px solid #374151;
-            border-radius: 4px;
-            padding: 5px;
+            background: rgba(15, 23, 42, 0.9);
+            color: #f8fafc;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            border-radius: 8px;
+            padding: 6px 8px;
             font-size: 0.78rem;
             font-weight: 600;
+            outline: none;
         }
 
-        .btn-row {
+        .stepper {
             display: flex;
-            gap: 6px;
             align-items: center;
+            justify-content: space-between;
+            gap: 6px;
         }
 
-        button {
-            background-color: #16a34a;
-            color: #ffffff;
-            border: none;
-            padding: 6px 8px;
-            border-radius: 4px;
-            cursor: pointer;
+        .step-btn {
+            width: 34px;
+            height: 28px;
+            border-radius: 8px;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+            background: rgba(255, 255, 255, 0.08);
+            color: #f8fafc;
+            font-size: 1rem;
             font-weight: 700;
-            font-size: 0.78rem;
-            flex: 1;
+            cursor: pointer;
         }
 
-        button.danger { background-color: #dc2626; }
-        button.secondary { background-color: #2563eb; }
+        .step-btn:active {
+            background: rgba(56, 189, 248, 0.3);
+        }
+
+        .step-val {
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: #f8fafc;
+            font-family: monospace;
+        }
+
+        #boosterBtn {
+            width: 100%;
+            height: 30px;
+            border-radius: 8px;
+            border: none;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);
+            color: #ffffff;
+        }
+
+        #boosterBtn.off {
+            background: rgba(100, 116, 139, 0.3);
+            color: #cbd5e1;
+            border: 1px solid rgba(148, 163, 184, 0.25);
+        }
 
         input[type=range] {
             width: 100%;
-            accent-color: #3b82f6;
-        }
-
-        .slider-label {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.65rem;
-            color: #9ca3af;
-        }
-
-        #flight-controls {
-            display: flex;
-            gap: 8px;
-        }
-
-        #flight-controls button {
-            padding: 11px;
-            font-size: 0.9rem;
-            letter-spacing: 0.5px;
+            accent-color: #38bdf8;
+            height: 4px;
+            cursor: pointer;
         }
     </style>
 </head>
 <body>
 
-<div id="app">
-    <div id="canvas-container">
-        <div id="telemetry">
-            <div class="tel-item">
-                <div class="tel-label">Altitude</div>
-                <div class="tel-val" id="alt">0 m</div>
-            </div>
-            <div class="tel-item">
-                <div class="tel-label">Velocity</div>
-                <div class="tel-val" id="speed">0 m/s</div>
-            </div>
-            <div class="tel-item">
-                <div class="tel-label">Thrust</div>
-                <div class="tel-val" id="thrust">0 kN</div>
-            </div>
-            <div class="tel-item">
-                <div class="tel-label">Mass</div>
-                <div class="tel-val" id="mass">0 t</div>
-            </div>
-        </div>
-        <div id="error-banner"></div>
-        <div id="hint">Drag to Rotate 360° • Pinch to Zoom</div>
+<div id="canvas-container"></div>
+
+<div id="telemetry">
+    <div class="tel-item">
+        <span class="tel-label">Altitude</span>
+        <span class="tel-val" id="alt">0 m</span>
+    </div>
+    <div class="tel-item">
+        <span class="tel-label">Velocity</span>
+        <span class="tel-val" id="speed">0 m/s</span>
+    </div>
+    <div class="tel-item">
+        <span class="tel-label">Thrust</span>
+        <span class="tel-val" id="thrust">0 kN</span>
+    </div>
+    <div class="tel-item">
+        <span class="tel-label">Mass</span>
+        <span class="tel-val" id="mass">-- t</span>
+    </div>
+</div>
+
+<div id="hint">Drag 360° to Rotate • Pinch to Zoom</div>
+<div id="error-banner"></div>
+
+<div id="bottom-dock">
+    <div id="dock-header">
+        <button class="action-btn" id="launchBtn">LAUNCH</button>
+        <button class="action-btn" id="resetBtn">RESET</button>
+        <button class="action-btn" id="togglePanelBtn">BUILD ▲</button>
     </div>
 
-    <div id="controls-panel">
-        <div class="row-grid">
-            <div class="control-box">
-                <h3>Rocket Preset</h3>
+    <div id="controls-body">
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title"><span>Rocket Preset</span></div>
                 <select id="presetSelect">
                     <option value="isro">ISRO LVM3</option>
                     <option value="falcon9">SpaceX Falcon 9</option>
@@ -229,109 +340,97 @@
                     <option value="saturnv">NASA Saturn V</option>
                 </select>
             </div>
-            <div class="control-box">
-                <h3>Side Boosters</h3>
-                <div class="btn-row">
-                    <button class="secondary" id="boosterBtn">ON</button>
+            <div class="card">
+                <div class="card-title"><span>Side Boosters</span></div>
+                <button id="boosterBtn">ON</button>
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title"><span>Fuel Stages</span></div>
+                <div class="stepper">
+                    <button class="step-btn" id="stageMinus">-</button>
+                    <span class="step-val" id="stageCount">2</span>
+                    <button class="step-btn" id="stagePlus">+</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title"><span>Engines</span></div>
+                <div class="stepper">
+                    <button class="step-btn" id="engMinus">-</button>
+                    <span class="step-val" id="engineCount">2</span>
+                    <button class="step-btn" id="engPlus">+</button>
                 </div>
             </div>
         </div>
 
-        <div class="row-grid">
-            <div class="control-box">
-                <h3>Fuel Stages</h3>
-                <div class="btn-row">
-                    <button class="danger" id="stageMinus">-</button>
-                    <span id="stageCount" style="font-weight:bold; min-width:18px; text-align:center;">2</span>
-                    <button id="stagePlus">+</button>
-                </div>
-            </div>
-            <div class="control-box">
-                <h3>Engines</h3>
-                <div class="btn-row">
-                    <button class="danger" id="engMinus">-</button>
-                    <span id="engineCount" style="font-weight:bold; min-width:18px; text-align:center;">2</span>
-                    <button id="engPlus">+</button>
-                </div>
-            </div>
-        </div>
-
-        <div class="row-grid">
-            <div class="control-box">
-                <h3>Tilt Angle: <span id="tiltVal" style="color:#60a5fa;">0°</span></h3>
+        <div class="grid-2">
+            <div class="card">
+                <div class="card-title"><span>Tilt Angle</span><span id="tiltVal" style="color:#38bdf8;">0°</span></div>
                 <input type="range" id="tiltInput" min="-45" max="45" value="0">
             </div>
-            <div class="control-box">
-                <h3>Throttle: <span id="throttleVal" style="color:#60a5fa;">100%</span></h3>
+            <div class="card">
+                <div class="card-title"><span>Throttle</span><span id="throttleVal" style="color:#38bdf8;">100%</span></div>
                 <input type="range" id="throttleInput" min="0" max="100" value="100">
             </div>
-        </div>
-
-        <div id="flight-controls">
-            <button id="launchBtn">🚀 LAUNCH</button>
-            <button class="danger" id="resetBtn">RESET</button>
         </div>
     </div>
 </div>
 
-<!-- Fast jsDelivr CDN with ES Modules -->
 <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
     const errBox = document.getElementById('error-banner');
-    function showError(msg) {
-        errBox.style.display = 'block';
-        errBox.innerText = msg;
-    }
-
     try {
-        const THREE = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
-        const { OrbitControls } = await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js');
-
         const container = document.getElementById('canvas-container');
 
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x050811);
-
-        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-        camera.position.set(0, 7, 22);
-
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(container.clientWidth, container.clientHeight);
+        // Transparent background so CSS twilight sky gradient shines through
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         container.appendChild(renderer.domElement);
+
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 7, 24);
 
         const controls = new OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.08;
-        controls.target.set(0, 4.5, 0);
+        controls.target.set(0, 4.0, 0);
         controls.update();
 
-        // Lights
-        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-        const sun = new THREE.DirectionalLight(0xffffff, 1.4);
-        sun.position.set(12, 20, 15);
-        scene.add(sun);
+        // Studio Lighting
+        scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+        const keyLight = new THREE.DirectionalLight(0xfff7ed, 1.8);
+        keyLight.position.set(14, 24, 16);
+        scene.add(keyLight);
 
-        const rim = new THREE.DirectionalLight(0x3b82f6, 0.7);
-        rim.position.set(-12, 8, -12);
-        scene.add(rim);
+        const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.1);
+        rimLight.position.set(-14, 10, -12);
+        scene.add(rimLight);
 
-        // Pad & Grid
-        scene.add(new THREE.GridHelper(36, 36, 0x3b82f6, 0x1e293b));
+        // Launch Pad & Horizon Grid
+        const grid = new THREE.GridHelper(48, 36, 0x38bdf8, 0x1e3a5f);
+        scene.add(grid);
+
         const pad = new THREE.Mesh(
-            new THREE.CylinderGeometry(3.0, 3.6, 0.4, 32),
-            new THREE.MeshStandardMaterial({ color: 0x1f2937, metalness: 0.6, roughness: 0.4 })
+            new THREE.CylinderGeometry(3.2, 3.8, 0.4, 32),
+            new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.65, roughness: 0.35 })
         );
         pad.position.y = 0.2;
         scene.add(pad);
 
-        // Stars
+        // Stars in upper sky
         const starGeo = new THREE.BufferGeometry();
         const starPos = [];
-        for (let i = 0; i < 400; i++) {
-            starPos.push((Math.random() - 0.5) * 180, Math.random() * 120 + 5, (Math.random() - 0.5) * 180);
+        for (let i = 0; i < 450; i++) {
+            starPos.push((Math.random() - 0.5) * 180, Math.random() * 110 + 18, (Math.random() - 0.5) * 180);
         }
         starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
-        scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.4 })));
+        scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xe2e8f0, size: 0.38 })));
 
         const state = {
             preset: 'isro',
@@ -354,51 +453,51 @@
             while (rocketGroup.children.length) rocketGroup.remove(rocketGroup.children[0]);
             while (flameGroup.children.length) flameGroup.remove(flameGroup.children[0]);
 
-            let bodyColor = 0xe5e7eb, accentColor = 0xf97316, metal = 0.25, rough = 0.45, radius = 0.75;
+            let bodyColor = 0xf1f5f9, accentColor = 0xf97316, metal = 0.28, rough = 0.4, radius = 0.78;
             if (state.preset === 'falcon9') {
-                bodyColor = 0xf8fafc; accentColor = 0x111827; metal = 0.2; rough = 0.35; radius = 0.65;
+                bodyColor = 0xf8fafc; accentColor = 0x0f172a; metal = 0.2; rough = 0.3; radius = 0.68;
             } else if (state.preset === 'starship') {
-                bodyColor = 0xcbd5e1; accentColor = 0x0f172a; metal = 0.9; rough = 0.2; radius = 1.05;
+                bodyColor = 0xe2e8f0; accentColor = 0x0f172a; metal = 0.88; rough = 0.18; radius = 1.08;
             } else if (state.preset === 'saturnv') {
-                bodyColor = 0xf3f4f6; accentColor = 0x111827; metal = 0.15; rough = 0.5; radius = 0.95;
+                bodyColor = 0xf8fafc; accentColor = 0x111827; metal = 0.15; rough = 0.45; radius = 0.96;
             }
 
             const bodyMat = new THREE.MeshStandardMaterial({ color: bodyColor, metalness: metal, roughness: rough });
-            const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, metalness: 0.4, roughness: 0.4 });
+            const accentMat = new THREE.MeshStandardMaterial({ color: accentColor, metalness: 0.4, roughness: 0.38 });
             const darkMetal = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.85, roughness: 0.25 });
 
-            let currentY = 0.8;
+            let currentY = 0.85;
 
-            // Engines + Flames
+            // Engine Bells + Exhaust Plume
             for (let i = 0; i < state.engines; i++) {
                 const angle = (i / state.engines) * Math.PI * 2;
-                const dist = state.engines === 1 ? 0 : radius * 0.48;
-                const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.26, 0.7, 18), darkMetal);
+                const dist = state.engines === 1 ? 0 : radius * 0.46;
+                const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.28, 0.75, 20), darkMetal);
                 bell.position.set(Math.cos(angle) * dist, 0.45, Math.sin(angle) * dist);
                 rocketGroup.add(bell);
 
-                const fGeo = new THREE.ConeGeometry(0.28, 3.0, 14);
+                const fGeo = new THREE.ConeGeometry(0.32, 3.6, 16);
                 fGeo.rotateX(Math.PI);
                 const flame = new THREE.Mesh(fGeo, new THREE.MeshBasicMaterial({
-                    color: state.preset === 'starship' ? 0x60a5fa : 0xfbbf24,
-                    transparent: true, opacity: 0.85
+                    color: state.preset === 'starship' ? 0x38bdf8 : 0xfbbf24,
+                    transparent: true, opacity: 0.9
                 }));
-                flame.position.set(Math.cos(angle) * dist, -1.3, Math.sin(angle) * dist);
+                flame.position.set(Math.cos(angle) * dist, -1.5, Math.sin(angle) * dist);
                 flameGroup.add(flame);
             }
 
-            // Stages
-            const stageH = 2.6;
+            // Fuel Stages
+            const stageH = 2.7;
             for (let s = 0; s < state.stages; s++) {
                 const cyl = new THREE.Mesh(
-                    new THREE.CylinderGeometry(radius, radius, stageH, 32),
+                    new THREE.CylinderGeometry(radius, radius, stageH, 36),
                     s % 2 === 1 && state.preset === 'saturnv' ? accentMat : bodyMat
                 );
                 cyl.position.y = currentY + stageH / 2;
                 rocketGroup.add(cyl);
 
                 const band = new THREE.Mesh(
-                    new THREE.CylinderGeometry(radius + 0.03, radius + 0.03, 0.24, 32),
+                    new THREE.CylinderGeometry(radius + 0.03, radius + 0.03, 0.26, 36),
                     accentMat
                 );
                 band.position.y = currentY + stageH;
@@ -406,37 +505,37 @@
                 currentY += stageH;
             }
 
-            // Nose Cone
-            const coneH = state.preset === 'starship' ? 3.2 : 2.3;
+            // Payload Fairing / Nose Cone
+            const coneH = state.preset === 'starship' ? 3.3 : 2.4;
             const cone = new THREE.Mesh(
-                new THREE.ConeGeometry(radius + (state.preset === 'isro' ? 0.12 : 0), coneH, 32),
+                new THREE.ConeGeometry(radius + (state.preset === 'isro' ? 0.14 : 0), coneH, 36),
                 state.preset === 'isro' ? accentMat : bodyMat
             );
             cone.position.y = currentY + coneH / 2;
             rocketGroup.add(cone);
 
-            // Fins
-            const finGeo = new THREE.BoxGeometry(0.12, state.preset === 'starship' ? 2.1 : 1.1, state.preset === 'starship' ? 1.3 : 0.8);
+            // Fins / Aero Flaps
+            const finGeo = new THREE.BoxGeometry(0.12, state.preset === 'starship' ? 2.2 : 1.15, state.preset === 'starship' ? 1.35 : 0.85);
             for (let f = 0; f < 4; f++) {
                 if (state.preset === 'starship' && f % 2 === 1) continue;
                 const fin = new THREE.Mesh(finGeo, accentMat);
                 const angle = (f * Math.PI) / 2;
-                fin.position.set(Math.cos(angle) * (radius + 0.32), 1.6, Math.sin(angle) * (radius + 0.32));
+                fin.position.set(Math.cos(angle) * (radius + 0.34), 1.6, Math.sin(angle) * (radius + 0.34));
                 fin.rotation.y = -angle;
                 rocketGroup.add(fin);
             }
 
-            // Boosters
+            // Side Boosters
             if (state.hasBoosters) {
                 const bR = radius * 0.46;
-                const bH = stageH * Math.min(state.stages, 1.8);
+                const bH = stageH * Math.min(state.stages, 1.85);
                 [-1, 1].forEach(side => {
                     const b = new THREE.Mesh(new THREE.CylinderGeometry(bR, bR, bH, 24), state.preset === 'isro' ? bodyMat : darkMetal);
-                    b.position.set(side * (radius + bR + 0.12), 0.8 + bH / 2, 0);
+                    b.position.set(side * (radius + bR + 0.14), 0.85 + bH / 2, 0);
                     rocketGroup.add(b);
 
-                    const bCone = new THREE.Mesh(new THREE.ConeGeometry(bR, 1.1, 24), accentMat);
-                    bCone.position.set(side * (radius + bR + 0.12), 0.8 + bH + 0.55, 0);
+                    const bCone = new THREE.Mesh(new THREE.ConeGeometry(bR, 1.2, 24), accentMat);
+                    bCone.position.set(side * (radius + bR + 0.14), 0.85 + bH + 0.6, 0);
                     rocketGroup.add(bCone);
                 });
             }
@@ -465,64 +564,4 @@
             document.getElementById('stageCount').innerText = state.stages;
             document.getElementById('engineCount').innerText = state.engines;
             const bBtn = document.getElementById('boosterBtn');
-            bBtn.innerText = state.hasBoosters ? 'ON' : 'OFF';
-            bBtn.style.backgroundColor = state.hasBoosters ? '#2563eb' : '#4b5563';
-        }
-
-        // UI Bindings
-        document.getElementById('presetSelect').addEventListener('change', (e) => {
-            const p = e.target.value;
-            state.preset = p;
-            if (p === 'isro') { state.stages = 2; state.engines = 2; state.hasBoosters = true; }
-            else if (p === 'falcon9') { state.stages = 2; state.engines = 9; state.hasBoosters = false; }
-            else if (p === 'starship') { state.stages = 2; state.engines = 6; state.hasBoosters = false; }
-            else if (p === 'saturnv') { state.stages = 3; state.engines = 5; state.hasBoosters = false; }
-            syncUI(); buildRocket3D();
-        });
-
-        document.getElementById('stageMinus').onclick = () => { state.stages = Math.max(1, state.stages - 1); syncUI(); buildRocket3D(); };
-        document.getElementById('stagePlus').onclick = () => { state.stages = Math.min(5, state.stages + 1); syncUI(); buildRocket3D(); };
-        document.getElementById('engMinus').onclick = () => { state.engines = Math.max(1, state.engines - 1); syncUI(); buildRocket3D(); };
-        document.getElementById('engPlus').onclick = () => { state.engines = Math.min(12, state.engines + 1); syncUI(); buildRocket3D(); };
-        document.getElementById('boosterBtn').onclick = () => { state.hasBoosters = !state.hasBoosters; syncUI(); buildRocket3D(); };
-
-        document.getElementById('tiltInput').oninput = (e) => {
-            state.tiltDeg = Number(e.target.value);
-            document.getElementById('tiltVal').innerText = `${state.tiltDeg}°`;
-            rocketGroup.rotation.z = THREE.MathUtils.degToRad(-state.tiltDeg);
-        };
-
-        document.getElementById('throttleInput').oninput = (e) => {
-            state.throttle = Number(e.target.value) / 100;
-            document.getElementById('throttleVal').innerText = `${e.target.value}%`;
-        };
-
-        const launchBtn = document.getElementById('launchBtn');
-        launchBtn.onclick = () => {
-            state.isLaunched = !state.isLaunched;
-            launchBtn.innerText = state.isLaunched ? '⏸ PAUSE' : '🚀 LAUNCH';
-            launchBtn.style.backgroundColor = state.isLaunched ? '#ca8a04' : '#16a34a';
-        };
-
-        document.getElementById('resetBtn').onclick = () => {
-            state.isLaunched = false;
-            state.y = 0; state.velY = 0; state.fuel = 1.0;
-            rocketGroup.position.set(0, 0.4, 0);
-            flameGroup.visible = false;
-            controls.target.set(0, 4.5, 0);
-            camera.position.set(0, 7, 22);
-            launchBtn.innerText = '🚀 LAUNCH';
-            launchBtn.style.backgroundColor = '#16a34a';
-            updateTelemetry();
-        };
-
-        window.addEventListener('resize', () => {
-            camera.aspect = container.clientWidth / container.clientHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(container.clientWidth, container.clientHeight);
-        });
-
-        function animate() {
-            requestAnimationFrame(animate);
-            if (state.isLaunched && state.fuel > 0 && state.throttle > 0) {
-                const accel = ((
+            bBt
