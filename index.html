@@ -2,307 +2,63 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Rocket Studio</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D Aerospace Rocket Studio</title>
     <style>
         * {
             box-sizing: border-box;
+            user-select: none;
             margin: 0;
             padding: 0;
-            user-select: none;
+            -webkit-tap-highlight-color: transparent;
         }
 
         body, html {
             width: 100%;
-            height: 100%;
+            height: 100dvh;
             overflow: hidden;
-            background-color: #080b12;
-            color: #ffffff;
-            font-family: sans-serif;
+            background: #060b19;
+            color: #f8fafc;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
         }
 
         #canvas-container {
             position: fixed;
-            top: 0;
-            left: 0;
+            inset: 0;
             width: 100vw;
             height: 100dvh;
-            background: radial-gradient(circle at center, #1b2845 0%, #080b12 85%);
+            z-index: 1;
+            background: linear-gradient(180deg, #030712 0%, #0b1630 55%, #162a4a 85%, #1e3a5f 100%);
         }
 
         canvas {
             display: block;
+            width: 100%;
+            height: 100%;
             touch-action: none;
         }
 
-        /* UI Panel */
-        #ui-layer {
+
+        #telemetry {
             position: fixed;
-            top: 20px;
-            left: 20px;
-            background: rgba(12, 19, 36, 0.75);
-            padding: 16px;
-            border-radius: 12px;
-            backdrop-filter: blur(8px);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
+            top: 12px;
+            left: 12px;
+            right: 12px;
             z-index: 10;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: rgba(10, 18, 35, 0.68);
+            border: 1px solid rgba(148, 163, 184, 0.24);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            pointer-events: none;
+
         }
 
-        .control-group {
+        .tel-item {
             display: flex;
             flex-direction: column;
-            gap: 4px;
-        }
-
-        label {
-            font-size: 0.75rem;
-            color: #94a3b8;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
-        select, button, input {
-            background: rgba(0, 0, 0, 0.4);
-            color: #ffffff;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 8px;
-            border-radius: 6px;
-            font-size: 0.9rem;
-            outline: none;
-            cursor: pointer;
-        }
-
-        button {
-            background: linear-gradient(135deg, #2563eb, #1d4ed8);
-            font-weight: bold;
-        }
-    </style>
-</head>
-<body>
-
-    <div id="canvas-container">
-        <canvas id="canvas"></canvas>
-    </div>
-
-    <div id="ui-layer">
-        <div class="control-group">
-            <label for="rocketSelect">Rocket Model</label>
-            <select id="rocketSelect">
-                <option value="isro">ISRO LVM3</option>
-                <option value="falcon9">SpaceX Falcon 9</option>
-                <option value="starship">SpaceX Starship</option>
-            </select>
-        </div>
-
-        <div class="control-group">
-            <label for="stageCount">Stages</label>
-            <input type="number" id="stageCount" value="2" min="1" max="4">
-        </div>
-
-        <div class="control-group">
-            <label for="engineCount">Engines</label>
-            <input type="number" id="engineCount" value="3" min="1" max="9">
-        </div>
-
-        <button id="resetView">Reset View</button>
-    </div>
-
-    <script>
-        const canvas = document.getElementById('canvas');
-        const ctx = canvas.getContext('2d');
-        const rocketSelect = document.getElementById('rocketSelect');
-        const stageInput = document.getElementById('stageCount');
-        const engineInput = document.getElementById('engineCount');
-
-        let width = canvas.width = window.innerWidth;
-        let height = canvas.height = window.innerHeight;
-
-        window.addEventListener('resize', () => {
-            width = canvas.width = window.innerWidth;
-            height = canvas.height = window.innerHeight;
-            draw();
-        });
-
-        // 3D Rotation State
-        let rotationX = 0.2;
-        let rotationY = 0.5;
-        let isDragging = false;
-        let lastX = 0;
-        let lastY = 0;
-
-        canvas.addEventListener('mousedown', (e) => {
-            isDragging = true;
-            lastX = e.clientX;
-            lastY = e.clientY;
-        });
-
-        window.addEventListener('mousemove', (e) => {
-            if (!isDragging) return;
-            const deltaX = e.clientX - lastX;
-            const deltaY = e.clientY - lastY;
-            rotationY += deltaX * 0.01;
-            rotationX += deltaY * 0.01;
-            rotationX = Math.max(-1.5, Math.min(1.5, rotationX)); // Clamp vertical
-            lastX = e.clientX;
-            lastY = e.clientY;
-            draw();
-        });
-
-        window.addEventListener('mouseup', () => {
-            isDragging = false;
-        });
-
-        document.getElementById('resetView').addEventListener('click', () => {
-            rotationX = 0.2;
-            rotationY = 0.5;
-            draw();
-        });
-
-        [stageInput, engineInput].forEach(el => el.addEventListener('input', draw));
-        rocketSelect.addEventListener('change', draw);
-
-        // Core 3D Renderer Setup
-        function project(x, y, z) {
-            // Rotate Y
-            let cosY = Math.cos(rotationY);
-            let sinY = Math.sin(rotationY);
-            let x1 = x * cosY - z * sinY;
-            let z1 = z * cosY + x * sinY;
-
-            // Rotate X
-            let cosX = Math.cos(rotationX);
-            let sinX = Math.sin(rotationX);
-            let y2 = y * cosX - z1 * sinX;
-            let z2 = z1 * cosX + y * sinX;
-
-            // Perspective
-            let fov = 400;
-            let distance = 600;
-            let zOffset = distance - z2;
-            if (zOffset <= 0) zOffset = 1;
-            let scale = fov / zOffset;
-
-            return {
-                x: width / 2 + x1 * scale,
-                y: height / 2 + y2 * scale,
-                scale: scale
-            };
-        }
-
-        // Procedural Cylinder & Cone Drawing
-        function draw3DCylinder(baseRadius, topRadius, height, yOffset, steps = 16) {
-            let points = [];
-            // Generate Ring points
-            for (let i = 0; i <= steps; i++) {
-                let theta = (i / steps) * Math.PI * 2;
-                let c = Math.cos(theta);
-                let s = Math.sin(theta);
-                
-                // Top ring
-                let topP = project(c * topRadius, yOffset, s * topRadius);
-                // Base ring
-                let botP = project(c * baseRadius, yOffset + height, s * baseRadius);
-                
-                points.push({ top: topP, bot: botP, theta: theta });
-            }
-
-            // Shade based on normal
-            for (let i = 0; i < points.length - 1; i++) {
-                let p1 = points[i];
-                let p2 = points[i+1];
-
-                let midTheta = (p1.theta + p2.theta) / 2;
-                let brightness = Math.cos(midTheta + rotationY) * 0.4 + 0.6;
-                let colorVal = Math.floor(brightness * 200);
-
-                ctx.beginPath();
-                ctx.moveTo(p1.top.x, p1.top.y);
-                ctx.lineTo(p2.top.x, p2.top.y);
-                ctx.lineTo(p2.bot.x, p2.bot.y);
-                ctx.lineTo(p1.bot.x, p1.bot.y);
-                ctx.closePath();
-
-                ctx.fillStyle = `rgb(${colorVal}, ${colorVal}, ${colorVal})`;
-                ctx.strokeStyle = '#333333';
-                ctx.lineWidth = 0.5;
-                ctx.fill();
-                ctx.stroke();
-            }
-        }
-
-        function drawRocket() {
-            const model = rocketSelect.value;
-            const stages = parseInt(stageInput.value) || 1;
-            const engines = parseInt(engineInput.value) || 1;
-
-            let currentY = -150;
-
-            // Engine Nozzles
-            for (let i = 0; i < engines; i++) {
-                let angle = (i / engines) * Math.PI * 2;
-                let ex = Math.cos(angle) * (i > 0 ? 15 : 0);
-                let ez = Math.sin(angle) * (i > 0 ? 15 : 0);
-                
-                ctx.fillStyle = '#444444';
-                let nozzle = project(ex, currentY + 30, ez);
-                ctx.beginPath();
-                ctx.arc(nozzle.x, nozzle.y, 8 * nozzle.scale, 0, Math.PI * 2);
-                ctx.fill();
-            }
-
-            // Core Stages
-            for (let s = 0; s < stages; s++) {
-                let r = (model === 'starship') ? 35 : 25;
-                let h = 80;
-                
-                // Color override per rocket
-                if (model === 'isro' && s === stages - 1) {
-                    ctx.fillStyle = '#ff7b00'; // ISRO Orange nose/top
-                }
-
-                draw3DCylinder(r, r, h, currentY);
-                currentY += h;
-
-                // Interstage ring
-                draw3DCylinder(r + 2, r + 2, 8, currentY, 8);
-                currentY += 8;
-            }
-
-            // Nose cone
-            let noseR = (model === 'starship') ? 35 : 25;
-            draw3DCylinder(noseR, 2, 70, currentY);
-        }
-
-        function draw() {
-            ctx.clearRect(0, 0, width, height);
-
-            // Draw grid plane at base
-            for (let x = -200; x <= 200; x += 50) {
-                let p1 = project(x, 150, -200);
-                let p2 = project(x, 150, 200);
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
-                ctx.beginPath();
-                ctx.moveTo(p1.x, p1.y);
-                ctx.lineTo(p2.x, p2.y);
-                ctx.stroke();
-            }
-            for (let z = -200; z <= 200; z += 50) {
-                let p1 = project(-200, 150, z);
-                let p2 = project(200, 150, z);
-                ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
-                ctx.beginPath();
-                ctx.moveTo(p1.x, p1.y);
-                ctx.lineTo(p2.x, p2.y);
-                ctx.stroke();
-            }
-
-            drawRocket();
-        }
-
-        draw();
-    </script>
-</body>
-</html>
+            align-
