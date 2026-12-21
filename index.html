@@ -2,367 +2,156 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
-<title>3D Aerospace Engineering Studio</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Aerospace 3D CAD Studio</title>
 <style>
-*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
-html,body{width:100%;height:100dvh;overflow:hidden;background:#030712;color:#f8fafc;font-family:'Segoe UI',Roboto,sans-serif}
-#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#ui-overlay{position:fixed;inset:0;pointer-events:none;z-index:10;display:flex;flex-direction:column;justify-content:space-between;padding:12px}
-.hud{background:rgba(8,15,30,.85);border:1px solid rgba(56,189,248,.35);padding:10px 14px;border-radius:8px;backdrop-filter:blur(12px);box-shadow:0 8px 32px rgba(0,0,0,.6);pointer-events:auto}
-.hdr{font-size:10px;font-weight:700;color:#38bdf8;letter-spacing:1.5px;text-transform:uppercase;margin-bottom:8px;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:4px}
-.metric-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
-.m-item{text-align:center}
-.m-lbl{font-size:9px;color:#94a3b8;display:block}
-.m-val{font-size:14px;font-weight:700;color:#fff;font-family:monospace}
-#control-panel{align-self:flex-end;width:320px;max-width:95vw;padding:12px}
-.row{display:flex;gap:8px;margin-bottom:10px}
-.col{flex:1;display:flex;flex-direction:column;gap:4px}
-label{font-size:9px;color:#94a3b8;text-transform:uppercase}
-select,button,input{background:#0f172a;border:1px solid #334155;color:#f8fafc;padding:6px;border-radius:4px;font-size:12px}
-select:focus,button:focus{outline:none;border-color:#38bdf8}
-button{background:#1e293b;cursor:pointer;font-weight:600}
-button.active{background:#0284c7;border-color:#38bdf8}
-button.warning{background:#991b1b;border-color:#ef4444}
-.slider-group{display:flex;align-items:center;gap:8px}
-input[type=range]{flex:1;accent-color:#38bdf8}
-.badge{display:inline-block;padding:2px 6px;border-radius:3px;font-size:9px;font-family:monospace;background:rgba(56,189,248,.15);border:1px solid rgba(56,189,248,.4);color:#38bdf8}
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+html, body { width: 100%; height: 100%; overflow: hidden; background: #030712; color: #f8fafc; font-family: monospace; }
+#canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+#hud { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10; pointer-events: none; display: flex; justify-content: space-between; }
+.metric { background: rgba(8, 15, 30, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 12px; border-radius: 6px; backdrop-filter: blur(8px); }
+.label { font-size: 10px; color: #94a3b8; text-transform: uppercase; display: block; }
+.value { font-size: 16px; font-weight: bold; color: #38bdf8; }
+#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 8px; background: rgba(8, 15, 30, 0.9); padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); }
+button { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 14px; border-radius: 4px; font-family: monospace; cursor: pointer; }
+button.active { background: #0284c7; border-color: #38bdf8; }
 </style>
-<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
-<script src="https://unpkg.com/three@0.160.0/examples/js/controls/OrbitControls.js"></script>
 </head>
 <body>
-<canvas id="gl"></canvas>
-<div id="ui-overlay">
-  <div class="hud metric-grid">
-    <div class="m-item"><span class="m-lbl">ALTITUDE</span><span class="m-val" id="alt">0 m</span></div>
-    <div class="m-item"><span class="m-lbl">VELOCITY</span><span class="m-val" id="spd">0 m/s</span></div>
-    <div class="m-item"><span class="m-lbl">THRUST</span><span class="m-val" id="thr">0 kN</span></div>
-    <div class="m-item"><span class="m-lbl">MASS</span><span class="m-val" id="mas">0 t</span></div>
-    <div class="m-item"><span class="m-lbl">STATUS</span><span class="m-val" id="sta" style="color:#22c55e">READY</span></div>
-  </div>
-  <div id="control-panel" class="hud">
-    <div class="hdr">TELEMETRY & HARDWARE CONFIG</div>
-    <div class="row">
-      <div class="col">
-        <label>Rocket Model</label>
-        <select id="preset">
-          <option value="isro">ISRO LVM3-M3</option>
-          <option value="falcon9">SpaceX Falcon 9</option>
-          <option value="starship">SpaceX Starship</option>
-          <option value="saturnv">NASA Saturn V</option>
-        </select>
-      </div>
-      <div class="col">
-        <label>Engine Control</label>
-        <button id="ignBtn">IGNITE ENGINES</button>
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
-        <label>Staging Separation (CAD View)</label>
-        <button id="expBtn">EXPLODE / ASSEMBLE</button>
-      </div>
-      <div class="col">
-        <label>Audio Synthesizer</label>
-        <button id="sndBtn" class="active">AUDIO: ON</button>
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
-        <label>Fairing Separation Angle</label>
-        <div class="slider-group">
-          <input type="range" id="fairR" min="0" max="90" value="0">
-          <span class="badge" id="fairV">0°</span>
-        </div>
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
-        <label>Throttle Thrust %</label>
-        <div class="slider-group">
-          <input type="range" id="throtR" min="0" max="100" value="100">
-          <span class="badge" id="throtV">100%</span>
-        </div>
-      </div>
-    </div>
-    <div class="row">
-      <div class="col">
-        <button id="resetBtn" class="warning">RESET MISSION</button>
-      </div>
-    </div>
-  </div>
+<canvas id="canvas"></canvas>
+<div id="hud">
+  <div class="metric"><span class="label">STATUS</span><span class="value" id="status">3D RENDER</span></div>
+  <div class="metric"><span class="label">ROTATION</span><span class="value" id="rot">0.00</span></div>
+  <div class="metric"><span class="label">EXPLODE</span><span class="value" id="exp">0%</span></div>
 </div>
-
+<div id="controls">
+  <button id="expBtn">EXPLODE VIEW</button>
+  <button id="rotBtn" class="active">AUTO ROTATE</button>
+  <button id="resetBtn">RESET VIEW</button>
+</div>
 <script>
-const $=id=>document.getElementById(id);
-const canvas=$('gl');
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x030712);
-scene.fog=new THREE.FogExp2(0x030712,0.015);
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+let width, height;
 
-const camera=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,0.1,1000);
-camera.position.set(6,8,14);
-
-const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));
-renderer.setSize(innerWidth,innerHeight);
-renderer.shadowMap.enabled=true;
-renderer.shadowMap.type=THREE.PCFSoftShadowMap;
-
-const controls=new THREE.OrbitControls(camera,canvas);
-controls.enableDamping=true;
-controls.dampingFactor=0.05;
-controls.minDistance=3;
-controls.maxDistance=40;
-controls.target.set(0,3,0);
-
-const ambient=new THREE.AmbientLight(0x94a3b8,0.6);
-scene.add(ambient);
-
-const keyLight=new THREE.DirectionalLight(0xffffff,1.8);
-keyLight.position.set(10,20,10);
-keyLight.castShadow=true;
-scene.add(keyLight);
-
-const rimLight=new THREE.DirectionalLight(0x38bdf8,1.2);
-rimLight.position.set(-15,5,-10);
-scene.add(rimLight);
-
-const pointLight=new THREE.PointLight(0xf97316,2,10);
-pointLight.position.set(0,0,0);
-scene.add(pointLight);
-
-const grid=new THREE.GridHelper(30,30,0x38bdf8,0x1e293b);
-grid.position.y=-0.1;
-scene.add(grid);
-
-const matWhite=new THREE.MeshStandardMaterial({color:0xf8fafc,metalness:0.3,roughness:0.25});
-const matDark=new THREE.MeshStandardMaterial({color:0x0f172a,metalness:0.7,roughness:0.3});
-const matMetal=new THREE.MeshStandardMaterial({color:0x94a3b8,metalness:0.9,roughness:0.2});
-const matCarbon=new THREE.MeshStandardMaterial({color:0x1e293b,metalness:0.6,roughness:0.4});
-const matOrange=new THREE.MeshStandardMaterial({color:0xea580c,metalness:0.2,roughness:0.5});
-const matGold=new THREE.MeshStandardMaterial({color:0xf59e0b,metalness:0.9,roughness:0.1});
-
-const rocketGroup=new THREE.Group();
-scene.add(rocketGroup);
-
-let parts={};
-let state={p:'isro',ex:0,targetEx:0,throt:1,fairAngle:0,ignited:false,alt:0,vel:0,fuel:100};
-
-function createNozzle(scale=1){
-  const g=new THREE.CylinderGeometry(0.12*scale,0.25*scale,0.5,16,1,true);
-  const m=new THREE.MeshStandardMaterial({color:0x334155,metalness:0.8,roughness:0.3,side:THREE.DoubleSide});
-  return new THREE.Mesh(g,m);
+function resize() {
+  width = canvas.width = window.innerWidth;
+  height = canvas.height = window.innerHeight;
 }
+window.addEventListener('resize', resize);
+resize();
 
-function buildRocket(){
-  while(rocketGroup.children.length)rocketGroup.remove(rocketGroup.children[0]);
-  parts={};
+// State
+let angleY = 0;
+let explodeVal = 0;
+let targetExplode = 0;
+let autoRotate = true;
+let isDragging = false;
+let startX, startY;
 
-  const isISRO=state.p==='isro',isF9=state.p==='falcon9',isSS=state.p==='starship',isSV=state.p==='saturnv';
-  const r=isSS?1.0:isSV?0.9:isF9?0.6:0.75;
-  const hScale=isSS?1.4:isSV?1.3:1.0;
-
-  const engines=new THREE.Group();
-  const numEngines=isF9?9:isSS?6:isSV?5:2;
-  for(let i=0;i<numEngines;i++){
-    const ang=(i/numEngines)*Math.PI*2;
-    const nx=numEngines>1?Math.cos(ang)*(r*0.45):0;
-    const nz=numEngines>1?Math.sin(ang)*(r*0.45):0;
-    const noz=createNozzle(r);
-    noz.position.set(nx,0.25,nz);
-    engines.add(noz);
-  }
-  pointLight.position.set(0,0.5,0);
-  engines.add(pointLight);
-  rocketGroup.add(engines);
-  parts.engines=engines;
-
-  const s1Group=new THREE.Group();
-  const s1Height=4.5*hScale;
-  const s1=new THREE.Mesh(new THREE.CylinderGeometry(r,r,s1Height,32),isSS?matCarbon:matWhite);
-  s1.castShadow=true;s1.position.y=0.75+s1Height/2;
-  s1Group.add(s1);
-
-  const ring1=new THREE.Mesh(new THREE.TorusGeometry(r*0.98,0.03,8,32),matMetal);
-  ring1.rotation.x=Math.PI/2;ring1.position.y=0.8;s1Group.add(ring1);
-  const ring2=new THREE.Mesh(new THREE.TorusGeometry(r*0.98,0.03,8,32),matMetal);
-  ring2.rotation.x=Math.PI/2;ring2.position.y=s1Height;s1Group.add(ring2);
-
-  if(isISRO){
-    const s1Stripe=new THREE.Mesh(new THREE.BoxGeometry(r*2.1,0.2,r*2.1),matOrange);
-    s1Stripe.position.y=s1Height/2;s1Group.add(s1Stripe);
-  }
-  if(isF9){
-    const logo=new THREE.Mesh(new THREE.BoxGeometry(r*0.2,s1Height*0.4,r*1.02),matDark);
-    logo.position.set(0,s1Height/2,0);s1Group.add(logo);
-  }
-  rocketGroup.add(s1Group);
-  parts.s1=s1Group;
-
-  const interGroup=new THREE.Group();
-  const inter=new THREE.Mesh(new THREE.CylinderGeometry(r*0.95,r,0.8*hScale,24),matDark);
-  inter.position.set(0,1.15+s1Height,0);
-  interGroup.add(inter);
-  rocketGroup.add(interGroup);
-  parts.interstage=interGroup;
-
-  const s2Group=new THREE.Group();
-  const s2Height=2.5*hScale;
-  const s2=new THREE.Mesh(new THREE.CylinderGeometry(r*0.85,r*0.9,s2Height,24),matWhite);
-  s2.position.set(0,1.55+s1Height+s2Height/2,0);
-  s2Group.add(s2);
-
-  const s2Eng=createNozzle(r*0.6);
-  s2Eng.position.set(0,1.25+s1Height,0);
-  s2Group.add(s2Eng);
-  rocketGroup.add(s2Group);
-  parts.s2=s2Group;
-
-  const fairGroupLeft=new THREE.Group();
-  const fairGroupRight=new THREE.Group();
-
-  const fairGeo=new THREE.CylinderGeometry(0.1,r*0.92,1.8*hScale,16,1,true,0,Math.PI);
-  const leftFair=new THREE.Mesh(fairGeo,matWhite);
-  const rightFair=new THREE.Mesh(fairGeo,matWhite);
-
-  leftFair.rotation.y=-Math.PI/2;rightFair.rotation.y=Math.PI/2;
-  const fairY=2.0+s1Height+s2Height+0.9*hScale;
-  leftFair.position.set(0,fairY,0);rightFair.position.set(0,fairY,0);
-
-  fairGroupLeft.add(leftFair);fairGroupRight.add(rightFair);
-  rocketGroup.add(fairGroupLeft);rocketGroup.add(fairGroupRight);
-  parts.fairL=fairGroupLeft;parts.fairR=fairGroupRight;
-
-  const payload=new THREE.Group();
-  const satBody=new THREE.Mesh(new THREE.BoxGeometry(r*0.6,0.6,r*0.6),matGold);
-  satBody.position.y=fairY;payload.add(satBody);
-  const solarL=new THREE.Mesh(new THREE.BoxGeometry(r*1.2,0.02,r*0.4),matCarbon);
-  solarL.position.set(-r*0.8,fairY,0);payload.add(solarL);
-  const solarR=new THREE.Mesh(new THREE.BoxGeometry(r*1.2,0.02,r*0.4),matCarbon);
-  solarR.position.set(r*0.8,fairY,0);payload.add(solarR);
-  rocketGroup.add(payload);
-  parts.payload=payload;
-
-  parts.boosters=[];
-  if(isISRO || isF9){
-    [-1,1].forEach(side=>{
-      const b=new THREE.Group();
-      const bCyl=new THREE.Mesh(new THREE.CylinderGeometry(r*0.4,r*0.45,s1Height*0.8,20),matWhite);
-      bCyl.position.y=s1Height*0.4;b.add(bCyl);
-
-      const bNoz=createNozzle(r*0.5);
-      bNoz.position.y=0.1;b.add(bNoz);
-
-      const bNose=new THREE.Mesh(new THREE.ConeGeometry(r*0.4,0.8,20),isISRO?matOrange:matWhite);
-      bNose.position.y=s1Height*0.8+0.4;b.add(bNose);
-
-      b.position.set(side*(r*0.9),0.6,0);
-      rocketGroup.add(b);
-      parts.boosters.push(b);
-    });
-  }
-
-  updateExplode(0);
-}
-
-function updateExplode(val){
-  const hScale=state.p==='starship'?1.4:state.p==='saturnv'?1.3:1.0;
-  if(parts.s1)parts.s1.position.y=0.75+2.25*hScale-val*1.5;
-  if(parts.interstage)parts.interstage.position.y=1.15+4.5*hScale+val*1.5;
-  if(parts.s2)parts.s2.position.y=2.8*hScale+val*3.0;
-  if(parts.engines)parts.engines.position.y=-val*1.0;
-
-  if(parts.boosters)parts.boosters.forEach((b,i)=>{
-    b.position.x=(i===0?-1:1)*(0.9+val*1.0);
-    b.position.y=0.6-val*0.5;
-  });
-
-  const fAngle=THREE.MathUtils.degToRad(state.fairAngle);
-  if(parts.fairL)parts.fairL.position.set(-Math.sin(fAngle)*val*1.5,2.0+3.4*hScale+val*1.5,Math.cos(fAngle)*val*0.5);
-  if(parts.fairR)parts.fairR.position.set(Math.sin(fAngle)*val*1.5,2.0+3.4*hScale+val*1.5,-Math.cos(fAngle)*val*0.5);
-}
-
-let ac=null,osc=null,gain=null;
-function initAudio(){
-  if(ac)return;
-  ac=new (window.AudioContext||window.webkitAudioContext)();
-  osc=ac.createOscillator();osc.type='sawtooth';osc.frequency.value=40;
-  const filter=ac.createBiquadFilter();filter.type='lowpass';
-  filter.frequency.value=200;
-  gain=ac.createGain();gain.gain.value=0;
-  osc.connect(filter);filter.connect(gain);gain.connect(ac.destination);
-  osc.start();
-}
-function updAudio(){
-  if(!ac||!gain||!localStorage.getItem('snd'))return;
-  if(ac.state==='suspended')ac.resume();
-  gain.gain.setTargetAtTime(state.ignited?state.throt*0.1:0,ac.currentTime,0.1);
-  if(osc)osc.frequency.setTargetAtTime(state.ignited?35+state.throt*60:40,ac.currentTime,0.1);
-}
-localStorage.setItem('snd','1');
-
-$('preset').onchange=e=>{state.p=e.target.value;buildRocket()};
-$('ignBtn').onclick=()=>{
-  state.ignited=!state.ignited;
-  $('ignBtn').textContent=state.ignited?'CUTOFF ENGINES':'IGNITE ENGINES';
-  $('ignBtn').classList.toggle('active',state.ignited);
-  $('sta').textContent=state.ignited?'FIRING':'READY';
-  $('sta').style.color=state.ignited?'#ef4444':'#22c55e';
-  initAudio();updAudio();
-};
-$('sndBtn').onclick=()=>{
-  const s=localStorage.getItem('snd')==='1'?'0':'1';
-  localStorage.setItem('snd',s);
-  $('sndBtn').textContent='AUDIO: '+(s==='1'?'ON':'OFF');
-  $('sndBtn').classList.toggle('active',s==='1');
-  if(s==='0'&&gain)gain.gain.setTargetAtTime(0,ac.currentTime,0.1);
-};
-$('expBtn').onclick=()=>{
-  state.targetEx=state.targetEx===1?0:1;
-};
-$('fairR').oninput=e=>{state.fairAngle=+e.target.value;$('fairV').textContent=state.fairAngle+'°'};
-$('throtR').oninput=e=>{state.throt=e.target.value/100;$('throtV').textContent=e.target.value+'%';updAudio()};
-$('resetBtn').onclick=()=>{
-  state.ignited=false;state.alt=0;state.vel=0;state.fuel=100;state.throt=1;
-  state.targetEx=0;state.fairAngle=0;$('fairR').value=0;$('fairV').textContent='0%';
-  $('throtR').value=100;$('throtV').textContent='100%';
-  $('ignBtn').textContent='IGNITE ENGINES';$('ignBtn').classList.remove('active');
-  $('sta').textContent='READY';$('sta').style.color='#22c55e';
-  rocketGroup.position.set(0,0,0);updAudio();
-};
-
-function animate(){
-  requestAnimationFrame(animate);
-  controls.update();
-
-  state.ex+=(state.targetEx-state.ex)*0.08;
-  updateExplode(state.ex);
-
-  if(state.ignited&&state.fuel>0){
-    state.fuel-=0.05*state.throt;
-    state.vel+=0.1*state.throt;
-    state.alt+=state.vel;
-    rocketGroup.position.y=Math.min(state.alt*0.1,50);
-  }
-
-  $('alt').textContent=Math.round(state.alt)+' m';
-  $('spd').textContent=Math.round(state.vel)+' m/s';
-  $('thr').textContent=Math.round(state.throt*4500)+' kN';
-  $('mas').textContent=(500-state.fuel*2).toFixed(1)+' t';
-
-  renderer.render(scene,camera);
-}
-
-buildRocket();
-animate();
-
-window.addEventListener('resize',()=>{
-  camera.aspect=innerWidth/innerHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);
+// Interaction
+window.addEventListener('mousedown', e => { isDragging = true; startX = e.clientX; startY = e.clientY; autoRotate = false; document.getElementById('rotBtn').classList.remove('active'); });
+window.addEventListener('mousemove', e => {
+  if (!isDragging) return;
+  angleY += (e.clientX - startX) * 0.01;
+  startX = e.clientX;
 });
+window.addEventListener('mouseup', () => isDragging = false);
+
+document.getElementById('expBtn').addEventListener('click', () => {
+  targetExplode = targetExplode === 0 ? 1 : 0;
+  document.getElementById('expBtn').classList.toggle('active', targetExplode === 1);
+});
+document.getElementById('rotBtn').addEventListener('click', () => {
+  autoRotate = !autoRotate;
+  document.getElementById('rotBtn').classList.toggle('active', autoRotate);
+});
+document.getElementById('resetBtn').addEventListener('click', () => {
+  angleY = 0;
+  explodeVal = 0;
+  targetExplode = 0;
+  autoRotate = true;
+  document.getElementById('expBtn').classList.remove('active');
+  document.getElementById('rotBtn').classList.add('active');
+});
+
+// Projected 3D Cylinder/Cone
+function project(x, y, z) {
+  const fov = 400;
+  const rotX = angleY * 0.5;
+  const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
+  
+  // Rotate around Y
+  const x1 = x * cosY + z * sinY;
+  const z1 = -x * sinY + z * cosY;
+  
+  const zOffset = 300;
+  const scale = fov / (z1 + zOffset);
+  
+  return {
+    x: width / 2 + x1 * scale,
+    y: height / 2 - y * scale,
+    scale: scale
+  };
+}
+
+function drawCylinder(baseY, topY, baseR, topR, color, strokeColor, offsetZ=0) {
+  const steps = 24;
+  const bottomPoints = [];
+  const topPoints = [];
+
+  for (let i = 0; i <= steps; i++) {
+    const theta = (i / steps) * Math.PI * 2;
+    bottomPoints.push(project(Math.cos(theta) * baseR, baseY, Math.sin(theta) * baseR + offsetZ));
+    topPoints.push(project(Math.cos(theta) * topR, topY, Math.sin(theta) * topR + offsetZ));
+  }
+
+  // Fill body
+  ctx.fillStyle = color;
+  ctx.strokeStyle = strokeColor;
+  ctx.lineWidth = 1;
+
+  for (let i = 0; i < steps; i++) {
+    ctx.beginPath();
+    ctx.moveTo(bottomPoints[i].x, bottomPoints[i].y);
+    ctx.lineTo(bottomPoints[i+1].x, bottomPoints[i+1].y);
+    ctx.lineTo(topPoints[i+1].x, topPoints[i+1].y);
+    ctx.lineTo(topPoints[i].x, topPoints[i].y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+function animate() {
+  ctx.fillStyle = '#030712';
+  ctx.fillRect(0, 0, width, height);
+
+  if (autoRotate) angleY += 0.015;
+  explodeVal += (targetExplode - explodeVal) * 0.1;
+
+  document.getElementById('rot').textContent = (angleY % (Math.PI * 2)).toFixed(2);
+  document.getElementById('exp').textContent = Math.round(explodeVal * 100) + '%';
+
+  const eOff = explodeVal * 30;
+
+  // Render order based on depth
+  // 1. Stage 1 (Bottom)
+  drawCylinder(-100 - eOff, 20 - eOff, 30, 30, '#1e293b', '#38bdf8');
+  
+  // 2. Interstage
+  drawCylinder(20 - eOff * 0.5, 40 - eOff * 0.5, 28, 26, '#0f172a', '#64748b');
+
+  // 3. Stage 2 (Middle)
+  drawCylinder(40, 100 + eOff * 0.5, 26, 22, '#334155', '#94a3b8');
+
+  // 4. Payload / Fairing (Top)
+  drawCylinder(100 + eOff, 140 + eOff * 1.5, 22, 5, '#f59e0b', '#d97706');
+
+  requestAnimationFrame(animate);
+}
+
+animate();
 </script>
 </body>
 </html>
