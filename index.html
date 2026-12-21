@@ -14,7 +14,7 @@
 
         body, html {
             width: 100%;
-            height: 100%;
+            height: 100dvh;
             overflow: hidden;
             background-color: #0b111d;
             color: #ffffff;
@@ -25,7 +25,7 @@
         #app {
             display: flex;
             width: 100vw;
-            height: 100vh;
+            height: 100dvh;
         }
 
         /* Left Sidebar: Parts Palette */
@@ -147,11 +147,12 @@
 
         /* Right/Bottom Controls */
         #flight-controls {
-            position: absolute;
-            bottom: 20px;
-            right: 20px;
+            position: fixed;
+            bottom: 24px;
+            right: 16px;
             display: flex;
             gap: 8px;
+            z-index: 20;
         }
 
         #flight-controls button {
@@ -281,10 +282,10 @@
         engines: 1,
         hasFins: true,
         throttle: 1,
-        y: 0,              // Position above ground (meters)
-        velocityY: 0,      // Velocity (m/s)
-        fuel: 1.0,         // Normalized throttle fuel factor (0 to 1)
-        fuelLevel: 1.0,    // Current fuel fraction remaining
+        y: 0,
+        velocityY: 0,
+        fuel: 1.0,
+        fuelLevel: 1.0,
         isLaunched: false,
         maxAltitude: 0
     };
@@ -327,7 +328,6 @@
         btn.innerText = rocket.isLaunched ? 'PAUSE' : 'LAUNCH';
         btn.style.backgroundColor = rocket.isLaunched ? '#d29922' : '#238636';
 
-        // Reset if we are relaunched from ground after crash/reset
         if (!rocket.isLaunched && rocket.y <= 0) {
             resetFlight();
         }
@@ -347,7 +347,6 @@
 
     // Physics Calculations
     function getTotalMass() {
-        // Base structure dry mass + currently remaining fuel
         let noseMass = rocket.hasNoseCone ? NOSE_MASS : 0;
         let finMass = rocket.hasFins ? FIN_MASS : 0;
         let tankDryMass = rocket.extraFuelTanks * EMPTY_TANK_MASS;
@@ -360,17 +359,15 @@
     function updatePhysics() {
         if (!rocket.isLaunched) return;
 
-        const maxThrust = rocket.engines * THRUST_PER_ENGINE_KN; // in kN
+        const maxThrust = rocket.engines * THRUST_PER_ENGINE_KN;
 
         if (rocket.fuelLevel > 0 && rocket.throttle > 0) {
             const actualThrust = maxThrust * rocket.throttle;
             const currentMass = getTotalMass();
             
-            // F = ma -> a = F/m (kN to N means multiply thrust by 1000)
             const acceleration = (actualThrust * 1000) / (currentMass * 1000) - GRAVITY;
 
-            // Fuel consumption rate based on number of active engines and throttle
-            const burnRate = (rocket.engines * 0.08) * rocket.throttle; // arbitrary burn factor
+            const burnRate = (rocket.engines * 0.08) * rocket.throttle;
             rocket.fuelLevel = Math.max(0, rocket.fuelLevel - burnRate * 0.016);
 
             rocket.velocityY += acceleration * 0.016;
@@ -385,7 +382,6 @@
                 rocket.maxAltitude = rocket.y;
             }
         } else {
-            // Free fall under gravity when out of fuel or throttle at 0
             rocket.velocityY -= GRAVITY * 0.016;
             rocket.y += rocket.velocityY * 0.016;
 
@@ -399,11 +395,9 @@
     // Visual Rendering
     function drawRocket() {
         ctx.save();
-        // Transform origin to base of the rocket relative to ground
         const visualHeight = 240 + rocket.extraFuelTanks * 45;
-        const groundOffset = height - 100 - visualHeight;
+        const groundOffset = height - 140 - visualHeight;
         
-        // Translate Y up as altitude increases, capped to keep on screen
         const screenY = Math.max(100, groundOffset - Math.min(rocket.y * 2, groundOffset - 50));
         
         ctx.translate(width / 2, screenY);
@@ -452,7 +446,6 @@
             ctx.fillRect(-coreWidth / 2, tankY, coreWidth, 40);
             ctx.strokeRect(-coreWidth / 2, tankY, coreWidth, 40);
 
-            // Remaining fuel indicator inside tank
             const fuelHeight = 36 * rocket.fuelLevel;
             ctx.fillStyle = '#0ead69';
             ctx.fillRect(-coreWidth / 2 + 2, tankY + 2 + (36 - fuelHeight), coreWidth - 4, fuelHeight);
@@ -495,12 +488,12 @@
 
         // Draw Ground
         ctx.fillStyle = '#21262d';
-        ctx.fillRect(0, height - 100, width, 100);
+        ctx.fillRect(0, height - 140, width, 140);
         ctx.strokeStyle = '#30363d';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(0, height - 100);
-        ctx.lineTo(width, height - 100);
+        ctx.moveTo(0, height - 140);
+        ctx.lineTo(width, height - 140);
         ctx.stroke();
 
         updatePhysics();
