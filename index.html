@@ -3,31 +3,30 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aerospace 3D CAD Studio</title>
+<title>True 3D Aerospace CAD Studio</title>
 <style>
 * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-html, body { width: 100%; height: 100%; overflow: hidden; background: #030712; color: #f8fafc; font-family: monospace; }
-#canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
-#hud { position: fixed; top: 12px; left: 12px; right: 12px; z-index: 10; pointer-events: none; display: flex; justify-content: space-between; }
-.metric { background: rgba(8, 15, 30, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 12px; border-radius: 6px; backdrop-filter: blur(8px); }
-.label { font-size: 10px; color: #94a3b8; text-transform: uppercase; display: block; }
+body { width: 100vw; height: 100vh; overflow: hidden; background: #030712; color: #f8fafc; font-family: monospace; }
+#canvas { width: 100%; height: 100%; display: block; }
+#hud { position: fixed; top: 16px; left: 16px; pointer-events: none; z-index: 10; display: flex; flex-direction: column; gap: 8px; }
+.metric { background: rgba(8, 15, 30, 0.85); border: 1px solid rgba(56, 189, 248, 0.4); padding: 8px 14px; border-radius: 6px; backdrop-filter: blur(8px); }
+.label { font-size: 10px; color: #94a3b8; text-transform: uppercase; }
 .value { font-size: 16px; font-weight: bold; color: #38bdf8; }
-#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 8px; background: rgba(8, 15, 30, 0.9); padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); }
-button { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 14px; border-radius: 4px; font-family: monospace; cursor: pointer; }
+#controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); z-index: 10; display: flex; gap: 8px; background: rgba(8, 15, 30, 0.9); padding: 10px; border-radius: 8px; border: 1px solid rgba(56, 189, 248, 0.3); }
+button { background: #1e293b; border: 1px solid #334155; color: #fff; padding: 6px 14px; border-radius: 4px; font-family: monospace; cursor: pointer; transition: all 0.2s; }
 button.active { background: #0284c7; border-color: #38bdf8; }
 </style>
 </head>
 <body>
 <canvas id="canvas"></canvas>
 <div id="hud">
-  <div class="metric"><span class="label">STATUS</span><span class="value" id="status">3D RENDER</span></div>
-  <div class="metric"><span class="label">ROTATION</span><span class="value" id="rot">0.00</span></div>
-  <div class="metric"><span class="label">EXPLODE</span><span class="value" id="exp">0%</span></div>
+  <div class="metric"><span class="label">AXIS ROTATION</span><br><span class="value" id="axes">X: 0° Y: 0°</span></div>
+  <div class="metric"><span class="label">MESH COUNT</span><br><span class="value" id="count">Vertices: 0</span></div>
 </div>
 <div id="controls">
-  <button id="expBtn">EXPLODE VIEW</button>
   <button id="rotBtn" class="active">AUTO ROTATE</button>
-  <button id="resetBtn">RESET VIEW</button>
+  <button id="wireBtn">WIREFRAME</button>
+  <button id="resetBtn">CENTER MODEL</button>
 </div>
 <script>
 const canvas = document.getElementById('canvas');
@@ -41,117 +40,144 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
-// State
-let angleY = 0;
-let explodeVal = 0;
-let targetExplode = 0;
+// Camera and rotation state
+let rotX = 0.5, rotY = 0, rotZ = 0;
 let autoRotate = true;
+let wireframe = false;
 let isDragging = false;
-let startX, startY;
+let lastX, lastY;
 
-// Interaction
-window.addEventListener('mousedown', e => { isDragging = true; startX = e.clientX; startY = e.clientY; autoRotate = false; document.getElementById('rotBtn').classList.remove('active'); });
+window.addEventListener('mousedown', e => { isDragging = true; lastX = e.clientX; lastY = e.clientY; autoRotate = false; document.getElementById('rotBtn').classList.remove('active'); });
 window.addEventListener('mousemove', e => {
   if (!isDragging) return;
-  angleY += (e.clientX - startX) * 0.01;
-  startX = e.clientX;
+  rotY += (e.clientX - lastX) * 0.005;
+  rotX += (e.clientY - lastY) * 0.005;
+  lastX = e.clientX;
+  lastY = e.clientY;
 });
 window.addEventListener('mouseup', () => isDragging = false);
 
-document.getElementById('expBtn').addEventListener('click', () => {
-  targetExplode = targetExplode === 0 ? 1 : 0;
-  document.getElementById('expBtn').classList.toggle('active', targetExplode === 1);
-});
-document.getElementById('rotBtn').addEventListener('click', () => {
-  autoRotate = !autoRotate;
-  document.getElementById('rotBtn').classList.toggle('active', autoRotate);
-});
-document.getElementById('resetBtn').addEventListener('click', () => {
-  angleY = 0;
-  explodeVal = 0;
-  targetExplode = 0;
-  autoRotate = true;
-  document.getElementById('expBtn').classList.remove('active');
-  document.getElementById('rotBtn').classList.add('active');
-});
+document.getElementById('rotBtn').addEventListener('click', () => { autoRotate = !autoRotate; this.classList.toggle('active', autoRotate); });
+document.getElementById('wireBtn').addEventListener('click', () => { wireframe = !wireframe; this.classList.toggle('active', wireframe); });
+document.getElementById('resetBtn').addEventListener('click', () => { rotX = 0.5; rotY = 0; rotZ = 0; });
 
-// Projected 3D Cylinder/Cone
-function project(x, y, z) {
-  const fov = 400;
-  const rotX = angleY * 0.5;
-  const cosY = Math.cos(angleY), sinY = Math.sin(angleY);
-  
-  // Rotate around Y
-  const x1 = x * cosY + z * sinY;
-  const z1 = -x * sinY + z * cosY;
-  
-  const zOffset = 300;
-  const scale = fov / (z1 + zOffset);
-  
+// 3D Point transformation matrix
+function rotatePoint(x, y, z, rx, ry, rz) {
+  // Rotate X
+  let cos = Math.cos(rx), sin = Math.sin(rx);
+  let y1 = y * cos - z * sin;
+  let z1 = y * sin + z * cos;
+  y = y1; z = z1;
+
+  // Rotate Y
+  cos = Math.cos(ry); sin = Math.sin(ry);
+  let x1 = x * cos + z * sin;
+  z1 = -x * sin + z * cos;
+  x = x1; z = z1;
+
+  // Rotate Z
+  cos = Math.cos(rz); sin = Math.sin(rz);
+  x1 = x * cos - y * sin;
+  y1 = x * sin + y * cos;
+  return { x: x1, y: y1, z: z };
+}
+
+function project(pt) {
+  const fov = 600;
+  const zOffset = 350;
+  const scale = fov / (pt.z + zOffset);
   return {
-    x: width / 2 + x1 * scale,
-    y: height / 2 - y * scale,
+    x: width / 2 + pt.x * scale,
+    y: height / 2 + pt.y * scale,
     scale: scale
   };
 }
 
-function drawCylinder(baseY, topY, baseR, topR, color, strokeColor, offsetZ=0) {
-  const steps = 24;
-  const bottomPoints = [];
-  const topPoints = [];
+// Generate cylinder mesh with radial caps
+function buildRocketMesh() {
+  const stacks = 16;
+  const slices = 16;
+  const vertices = [];
+  const indices = [];
 
-  for (let i = 0; i <= steps; i++) {
-    const theta = (i / steps) * Math.PI * 2;
-    bottomPoints.push(project(Math.cos(theta) * baseR, baseY, Math.sin(theta) * baseR + offsetZ));
-    topPoints.push(project(Math.cos(theta) * topR, topY, Math.sin(theta) * topR + offsetZ));
+  // 1. Nose Cone
+  const coneRadius = 15;
+  const coneHeight = 60;
+  for (let i = 0; i <= slices; i++) {
+    const theta = (i / slices) * Math.PI * 2;
+    vertices.push({ x: Math.cos(theta) * coneRadius, y: coneHeight, z: Math.sin(theta) * coneRadius });
+  }
+  vertices.push({ x: 0, y: coneHeight + 25, z: 0 }); // Tip
+
+  // 2. Main Stage Body
+  const stageRadius = 25;
+  const stageTop = 20;
+  const stageBottom = -140;
+  for (let i = 0; i <= stacks; i++) {
+    const y = stageBottom + (i / stacks) * (stageTop - stageBottom);
+    for (let j = 0; j < slices; j++) {
+      const theta = (j / slices) * Math.PI * 2;
+      vertices.push({ x: Math.cos(theta) * stageRadius, y: y, z: Math.sin(theta) * stageRadius });
+    }
   }
 
-  // Fill body
-  ctx.fillStyle = color;
-  ctx.strokeStyle = strokeColor;
-  ctx.lineWidth = 1;
-
-  for (let i = 0; i < steps; i++) {
-    ctx.beginPath();
-    ctx.moveTo(bottomPoints[i].x, bottomPoints[i].y);
-    ctx.lineTo(bottomPoints[i+1].x, bottomPoints[i+1].y);
-    ctx.lineTo(topPoints[i+1].x, topPoints[i+1].y);
-    ctx.lineTo(topPoints[i].x, topPoints[i].y);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
+  // 3. Engine Nozzle
+  const nozRadius = 12;
+  const nozTop = -140;
+  const nozBottom = -170;
+  for (let j = 0; j < slices; j++) {
+    const theta = (j / slices) * Math.PI * 2;
+    vertices.push({ x: Math.cos(theta) * nozRadius, y: nozTop, z: Math.sin(theta) * nozRadius });
+    vertices.push({ x: Math.cos(theta) * (nozRadius * 1.4), y: nozBottom, z: Math.sin(theta) * (nozRadius * 1.4) });
   }
+
+  return vertices;
 }
 
-function animate() {
+const rocketGeometry = buildRocketMesh();
+document.getElementById('count').textContent = 'Vertices: ' + rocketGeometry.length;
+
+function render() {
   ctx.fillStyle = '#030712';
   ctx.fillRect(0, 0, width, height);
 
-  if (autoRotate) angleY += 0.015;
-  explodeVal += (targetExplode - explodeVal) * 0.1;
+  if (autoRotate) rotY += 0.01;
 
-  document.getElementById('rot').textContent = (angleY % (Math.PI * 2)).toFixed(2);
-  document.getElementById('exp').textContent = Math.round(explodeVal * 100) + '%';
+  document.getElementById('axes').textContent = 
+    'X: ' + Math.toDegrees(rotX).toFixed(0) + '° ' +
+    'Y: ' + Math.toDegrees(rotY).toFixed(0) + '°';
 
-  const eOff = explodeVal * 30;
+  const transformed = rocketGeometry.map(pt => {
+    const r = rotatePoint(pt.x, pt.y, pt.z, rotX, rotY, rotZ);
+    return project(r);
+  });
 
-  // Render order based on depth
-  // 1. Stage 1 (Bottom)
-  drawCylinder(-100 - eOff, 20 - eOff, 30, 30, '#1e293b', '#38bdf8');
-  
-  // 2. Interstage
-  drawCylinder(20 - eOff * 0.5, 40 - eOff * 0.5, 28, 26, '#0f172a', '#64748b');
+  ctx.strokeStyle = '#38bdf8';
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
+  ctx.lineWidth = wireframe ? 1.2 : 0.8;
 
-  // 3. Stage 2 (Middle)
-  drawCylinder(40, 100 + eOff * 0.5, 26, 22, '#334155', '#94a3b8');
+  // Draw wireframe structural rings along Y
+  const sliceCount = 16;
+  for (let i = 0; i < transformed.length - sliceCount; i += sliceCount) {
+    if (wireframe || i > transformed.length - sliceCount * 4) {
+      ctx.beginPath();
+      for (let j = 0; j <= sliceCount; j++) {
+        const pt = transformed[i + (j % sliceCount)];
+        if (j === 0) ctx.moveTo(pt.x, pt.y);
+        else ctx.lineTo(pt.x, pt.y);
+      }
+      ctx.closePath();
+      ctx.stroke();
+      if (!wireframe) ctx.fill();
+    }
+  }
 
-  // 4. Payload / Fairing (Top)
-  drawCylinder(100 + eOff, 140 + eOff * 1.5, 22, 5, '#f59e0b', '#d97706');
-
-  requestAnimationFrame(animate);
+  requestAnimationFrame(render);
 }
 
-animate();
+Math.toDegrees = r => r * (180 / Math.PI);
+
+render();
 </script>
 </body>
 </html>
