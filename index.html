@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>3D Rocket Simulator — CAD PBR Edition</title>
+    <title>CAD 3D Rocket Simulator — Pro Edition</title>
     <style>
         * {
             margin: 0;
@@ -16,9 +16,9 @@
             width: 100%;
             height: 100%;
             overflow: hidden;
-            background-color: #0d0d11;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            color: #e0e0e0;
+            background-color: #0b0d10;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            color: #d1d5db;
         }
 
         #webgl-container {
@@ -41,7 +41,7 @@
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            padding: 20px;
+            padding: 24px;
         }
 
         .interactive {
@@ -52,19 +52,20 @@
         header {
             display: flex;
             justify-content: space-between;
-            align-items: flex-start;
-            background: linear-gradient(135deg, rgba(20, 24, 33, 0.85), rgba(13, 13, 17, 0.85));
+            align-items: center;
+            background: rgba(17, 21, 28, 0.85);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 8px;
-            padding: 16px 20px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            border-left: 4px solid #3b82f6;
+            border-radius: 4px;
+            padding: 16px 24px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
         }
 
         .brand h1 {
-            font-size: 1.2rem;
+            font-size: 1.25rem;
             font-weight: 700;
-            letter-spacing: 1px;
+            letter-spacing: 0.05em;
             text-transform: uppercase;
             color: #ffffff;
             margin-bottom: 4px;
@@ -72,17 +73,17 @@
 
         .brand p {
             font-size: 0.75rem;
-            color: #8a8f98;
+            color: #9ca3af;
+            font-family: monospace;
         }
 
         .telemetry-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 16px;
-            background: rgba(0, 0, 0, 0.4);
-            padding: 10px 16px;
-            border-radius: 6px;
-            border: 1px solid rgba(255, 255, 255, 0.05);
+            display: flex;
+            gap: 24px;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 12px 20px;
+            border-radius: 4px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
         }
 
         .telemetry-item {
@@ -93,16 +94,16 @@
         .telemetry-label {
             font-size: 0.65rem;
             text-transform: uppercase;
-            color: #8a8f98;
-            letter-spacing: 0.5px;
-            margin-bottom: 2px;
+            color: #9ca3af;
+            letter-spacing: 0.08em;
+            margin-bottom: 4px;
         }
 
         .telemetry-value {
-            font-family: monospace;
-            font-size: 1.1rem;
-            font-weight: 600;
-            color: #4da6ff;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #3b82f6;
         }
 
         /* Controls Panel */
@@ -110,23 +111,23 @@
             display: flex;
             flex-direction: column;
             gap: 20px;
-            width: 320px;
-            background: linear-gradient(135deg, rgba(20, 24, 33, 0.75), rgba(13, 13, 17, 0.75));
+            width: 340px;
+            background: rgba(17, 21, 28, 0.85);
             backdrop-filter: blur(12px);
             border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 8px;
+            border-radius: 4px;
             padding: 20px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
-            max-height: calc(100vh - 180px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
+            max-height: calc(100vh - 160px);
             overflow-y: auto;
         }
 
         .control-section {
             display: flex;
             flex-direction: column;
-            gap: 10px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-            padding-bottom: 15px;
+            gap: 12px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 16px;
         }
 
         .control-section:last-child {
@@ -136,27 +137,32 @@
 
         .section-title {
             font-size: 0.75rem;
-            font-weight: 600;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 1px;
-            color: #8a8f98;
+            letter-spacing: 0.1em;
+            color: #60a5fa;
         }
 
         /* Selectors */
         select {
-            background-color: #1a1e29;
-            color: #e0e0e0;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 10px;
+            background-color: #1a202c;
+            color: #f3f4f6;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 12px;
             border-radius: 4px;
             font-size: 0.9rem;
             outline: none;
             cursor: pointer;
-            transition: border-color 0.2s;
+            transition: all 0.2s;
+        }
+
+        select:hover {
+            border-color: #60a5fa;
         }
 
         select:focus {
-            border-color: #4da6ff;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
         }
 
         /* Buttons */
@@ -167,35 +173,52 @@
         }
 
         button {
-            background-color: #1a1e29;
-            color: #e0e0e0;
+            background-color: #1a202c;
+            color: #d1d5db;
             border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 8px 12px;
+            padding: 10px 14px;
             border-radius: 4px;
             font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
             cursor: pointer;
             transition: all 0.2s;
             flex: 1;
-            min-width: 80px;
+            min-width: 90px;
         }
 
-        button:hover, button.active {
-            background-color: #4da6ff;
+        button:hover {
+            background-color: #262c3a;
+            border-color: #60a5fa;
             color: #ffffff;
-            border-color: #4da6ff;
+        }
+
+        button.active {
+            background-color: #3b82f6;
+            color: #ffffff;
+            border-color: #3b82f6;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
         }
 
         /* Sliders */
         .slider-group {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 6px;
         }
 
         .slider-header {
             display: flex;
             justify-content: space-between;
-            font-size: 0.8rem;
+            font-size: 0.85rem;
+            color: #9ca3af;
+        }
+
+        .slider-header span:last-child {
+            font-family: monospace;
+            color: #60a5fa;
+            font-weight: 700;
         }
 
         input[type="range"] {
@@ -209,21 +232,23 @@
 
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
-            width: 16px;
-            height: 16px;
+            width: 18px;
+            height: 18px;
             border-radius: 50%;
-            background: #4da6ff;
+            background: #3b82f6;
+            border: 2px solid #ffffff;
             cursor: pointer;
-            transition: transform 0.1s;
+            transition: transform 0.1s, box-shadow 0.1s;
         }
 
         input[type="range"]::-webkit-slider-thumb:hover {
             transform: scale(1.2);
+            box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
         }
 
         /* Scrollbar */
         .control-panel::-webkit-scrollbar {
-            width: 6px;
+            width: 5px;
         }
 
         .control-panel::-webkit-scrollbar-thumb {
@@ -234,14 +259,17 @@
         @media (max-width: 768px) {
             header {
                 flex-direction: column;
-                gap: 10px;
+                gap: 12px;
+                padding: 12px;
             }
             .telemetry-grid {
-                grid-template-columns: repeat(2, 1fr);
+                width: 100%;
+                justify-content: space-around;
+                gap: 12px;
             }
             .control-panel {
                 width: 100%;
-                max-height: 40vh;
+                max-height: 45vh;
             }
         }
     </style>
@@ -253,8 +281,8 @@
     <div id="ui-layer">
         <header class="interactive">
             <div class="brand">
-                <h1>CAD PBR Simulator</h1>
-                <p>Telemetry & Engine Diagnostic</p>
+                <h1>CAD 3D Simulator</h1>
+                <p>Telemetry & Propulsion Inspector</p>
             </div>
             <div class="telemetry-grid">
                 <div class="telemetry-item">
@@ -279,25 +307,26 @@
         <div class="control-panel interactive">
             <!-- Rocket Selector -->
             <div class="control-section">
-                <span class="section-title">Stage Geometry</span>
+                <span class="section-title">Vehicle Select</span>
                 <select id="rocket-select">
-                    <option value="rocket1">Rocket Alpha (Heavy Lift)</option>
-                    <option value="rocket2">Rocket Beta (Orbital)</option>
-                    <option value="rocket3">Rocket Gamma (Deep Space)</option>
-                    <option value="rocket4">Rocket Delta (Hypersonic)</option>
+                    <option value="lvm3">ISRO - LVM3 (Heavy Lift)</option>
+                    <option value="falcon9">SpaceX - Falcon 9</option>
+                    <option value="sls">NASA - SLS Block 1</option>
+                    <option value="starship">SpaceX - Starship System</option>
                 </select>
             </div>
 
             <!-- Viewport Modes -->
             <div class="control-section">
-                <span class="section-title">Viewport Mode</span>
+                <span class="section-title">Viewport Render Mode</span>
                 <div class="btn-group">
                     <button class="active" onclick="setViewMode('pbr')">PBR</button>
                     <button onclick="setViewMode('shaded')">Shaded+Edges</button>
                     <button onclick="setViewMode('wireframe')">Wireframe</button>
                 </div>
-                <div class="btn-group" style="margin-top: 5px;">
-                    <button onclick="toggleGrid()">Toggle Grid</button>
+                <div class="btn-group" style="margin-top: 6px;">
+                    <button onclick="toggleGrid()">CAD Grid</button>
+                    <button onclick="resetCamera()">Reset View</button>
                 </div>
             </div>
 
@@ -306,8 +335,8 @@
                 <span class="section-title">Camera Focus</span>
                 <div class="btn-group">
                     <button onclick="setCameraFocus('full')">Full</button>
-                    <button onclick="setCameraFocus('engine')">Engine Bay</button>
-                    <button onclick="setCameraFocus('fairing')">Fairing</button>
+                    <button onclick="setCameraFocus('engine')">Engines</button>
+                    <button onclick="setCameraFocus('fairing')">Payload</button>
                 </div>
             </div>
 
@@ -339,7 +368,7 @@
                         <span>Chamber Pressure</span>
                         <span id="pressure-val">100 bar</span>
                     </div>
-                    <input type="range" id="pressure-input" min="50" max="150" step="1" value="100">
+                    <input type="range" id="pressure-input" min="50" max="250" step="1" value="100">
                 </div>
 
                 <div class="slider-group">
@@ -347,7 +376,7 @@
                         <span>Expansion Ratio</span>
                         <span id="expansion-val">40:1</span>
                     </div>
-                    <input type="range" id="expansion-input" min="10" max="60" step="1" value="40">
+                    <input type="range" id="expansion-input" min="10" max="80" step="1" value="40">
                 </div>
 
                 <div class="slider-group">
@@ -355,7 +384,7 @@
                         <span>Cluster Count</span>
                         <span id="cluster-val">1</span>
                     </div>
-                    <input type="range" id="cluster-input" min="1" max="9" step="2" value="1">
+                    <input type="range" id="cluster-input" min="1" max="33" step="1" value="1">
                 </div>
             </div>
         </div>
@@ -373,10 +402,10 @@
             cameraFocus: 'full',
             explodedView: 0,
             throttle: 1.0,
-            chamberPressure: 100, // Bar
+            chamberPressure: 100,
             expansionRatio: 40,
             clusterCount: 1,
-            selectedRocket: 'rocket1',
+            selectedRocket: 'lvm3',
             rocketMeshes: []
         };
 
@@ -395,11 +424,11 @@
 
         // --- Scene Setup ---
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x0d0d11);
-        scene.fog = new THREE.FogExp2(0x0d0d11, 0.015);
+        scene.background = new THREE.Color(0x0b0d10);
+        scene.fog = new THREE.FogExp2(0x0b0d10, 0.015);
 
         const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
-        camera.position.set(0, 5, 15);
+        camera.position.set(0, 5, 20);
 
         const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
         renderer.setSize(window.innerWidth, window.innerHeight);
@@ -413,30 +442,30 @@
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.05;
-        controls.maxPolarAngle = Math.PI / 2 + 0.1; // Don't go too far below ground
+        controls.maxPolarAngle = Math.PI / 2 + 0.1;
 
         // --- Lighting ---
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
         scene.add(ambientLight);
 
         const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
-        dirLight.position.set(10, 20, 10);
+        dirLight.position.set(15, 25, 15);
         dirLight.castShadow = true;
         dirLight.shadow.mapSize.width = 2048;
         dirLight.shadow.mapSize.height = 2048;
         dirLight.shadow.bias = -0.0001;
         scene.add(dirLight);
 
-        const dirLight2 = new THREE.DirectionalLight(0x4da6ff, 0.5);
-        dirLight2.position.set(-10, 10, -10);
+        const dirLight2 = new THREE.DirectionalLight(0x60a5fa, 0.5);
+        dirLight2.position.set(-15, 10, -10);
         scene.add(dirLight2);
 
-        // --- Grid Helper ---
-        const gridHelper = new THREE.GridHelper(50, 50, 0x4da6ff, 0x222630);
-        gridHelper.position.y = -2;
+        // --- CAD Grid Helper ---
+        const gridHelper = new THREE.GridHelper(60, 60, 0x3b82f6, 0x1f2937);
+        gridHelper.position.y = -6;
         scene.add(gridHelper);
 
-        // --- Procedural Canvas Textures ---
+        // --- Procedural CAD Textures ---
         function createBrushedMetalTexture() {
             const canvas = document.createElement('canvas');
             canvas.width = 512;
@@ -445,10 +474,9 @@
             ctx.fillStyle = '#6b7280';
             ctx.fillRect(0, 0, 512, 512);
 
-            // Brushed lines
-            ctx.fillStyle = 'rgba(255,255,255,0.05)';
-            for(let i=0; i<1000; i++) {
-                ctx.fillRect(0, Math.random()*512, 512, 1);
+            ctx.fillStyle = 'rgba(0,0,0,0.15)';
+            for(let i=0; i<2000; i++) {
+                ctx.fillRect(Math.random()*512, 0, 1, 512);
             }
 
             const texture = new THREE.CanvasTexture(canvas);
@@ -457,30 +485,21 @@
             return texture;
         }
 
-        function createFairingTexture() {
+        function createGridTexture() {
             const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 512;
+            canvas.width = 256;
+            canvas.height = 256;
             const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#e8ecef';
-            ctx.fillRect(0, 0, 512, 512);
-
-            // Panel lines
-            ctx.strokeStyle = '#cbd5e1';
+            ctx.fillStyle = '#1e293b';
+            ctx.fillRect(0, 0, 256, 256);
+            ctx.strokeStyle = '#334155';
             ctx.lineWidth = 2;
-            for(let i=0; i<=512; i+=128) {
-                ctx.beginPath();
-                ctx.moveTo(0, i);
-                ctx.lineTo(512, i);
-                ctx.stroke();
-            }
-
-            const texture = new THREE.CanvasTexture(canvas);
-            return texture;
+            ctx.strokeRect(0, 0, 256, 256);
+            return new THREE.CanvasTexture(canvas);
         }
 
         const metalTex = createBrushedMetalTexture();
-        const fairingTex = createFairingTexture();
+        const techGrid = createGridTexture();
 
         // --- Materials ---
         const materials = {
@@ -491,23 +510,28 @@
                 bumpMap: metalTex,
                 bumpScale: 0.005
             }),
-            cryoWhite: new THREE.MeshStandardMaterial({
-                map: fairingTex,
-                roughness: 0.2,
+            whiteCAD: new THREE.MeshStandardMaterial({
+                color: 0xe2e8f0,
+                roughness: 0.4,
                 metalness: 0.1
             }),
-            carbonFiber: new THREE.MeshStandardMaterial({
-                color: 0x1f2126,
+            darkCarbon: new THREE.MeshStandardMaterial({
+                color: 0x1e293b,
+                roughness: 0.6,
+                metalness: 0.2
+            }),
+            orangeFoam: new THREE.MeshStandardMaterial({
+                map: techGrid,
                 roughness: 0.7,
-                metalness: 0.3
+                metalness: 0.0
             }),
             nozzle: new THREE.MeshStandardMaterial({
-                color: 0x8a929e,
-                roughness: 0.4,
+                color: 0x94a3b8,
+                roughness: 0.3,
                 metalness: 0.9
             }),
             wireframe: new THREE.MeshBasicMaterial({
-                color: 0x4da6ff,
+                color: 0x60a5fa,
                 wireframe: true
             })
         };
@@ -517,57 +541,313 @@
         scene.add(rocketGroup);
 
         function buildRocket() {
-            // Clear existing
             while(rocketGroup.children.length > 0) {
                 rocketGroup.remove(rocketGroup.children[0]);
             }
             state.rocketMeshes = [];
 
-            // Height scaling factor based on selector
-            let scaleFactor = 1;
-            if (state.selectedRocket === 'rocket1') scaleFactor = 1.2;
-            if (state.selectedRocket === 'rocket2') scaleFactor = 1.0;
-            if (state.selectedRocket === 'rocket3') scaleFactor = 1.4;
-            if (state.selectedRocket === 'rocket4') scaleFactor = 0.9;
+            const specs = getRocketSpecs(state.selectedRocket);
+            updateClusterUI(specs.defaultCluster);
 
-            // 1. Fairing / Nose Cone (Top)
-            const fairingGeo = new THREE.ConeGeometry(0.8 * scaleFactor, 2.5 * scaleFactor, 32);
-            fairingGeo.translate(0, 4 * scaleFactor, 0);
-            const fairing = new THREE.Mesh(fairingGeo, materials.cryoWhite);
+            let currentY = -specs.height / 2;
+
+            specs.stages.forEach((stage, index) => {
+                const geo = new THREE.CylinderGeometry(
+                    stage.radiusTop,
+                    stage.radiusBottom,
+                    stage.height,
+                    32
+                );
+
+                geo.translate(0, currentY + stage.height / 2, 0);
+                const mesh = new THREE.Mesh(geo, stage.material);
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                mesh.name = stage.name;
+
+                rocketGroup.add(mesh);
+                state.rocketMeshes.push(mesh);
+
+                currentY += stage.height;
+            });
+
+            // Payload / Fairing
+            const fairingGeo = new THREE.ConeGeometry(specs.fairingRadius, specs.fairingHeight, 32);
+            fairingGeo.translate(0, currentY + specs.fairingHeight / 2, 0);
+            const fairing = new THREE.Mesh(fairingGeo, materials.whiteCAD);
             fairing.castShadow = true;
-            fairing.receiveShadow = true;
             fairing.name = 'fairing';
             rocketGroup.add(fairing);
             state.rocketMeshes.push(fairing);
 
-            // 2. Upper Tank (Fuel)
-            const upperTankGeo = new THREE.CylinderGeometry(0.8 * scaleFactor, 0.85 * scaleFactor, 3 * scaleFactor, 32);
-            upperTankGeo.translate(0, 1.5 * scaleFactor, 0);
-            const upperTank = new THREE.Mesh(upperTankGeo, materials.crushedMetal || materials.brushedMetal);
-            upperTank.castShadow = true;
-            upperTank.receiveShadow = true;
-            upperTank.name = 'upperTank';
-            rocketGroup.add(upperTank);
-            state.rocketMeshes.push(upperTank);
+            // Engine Bay
+            const engineGroup = new THREE.Group();
+            engineGroup.position.set(0, -specs.height / 2, 0);
+            engineGroup.name = 'engines';
 
-            // 3. Interstage
-            const interstageGeo = new THREE.CylinderGeometry(0.85 * scaleFactor, 0.9 * scaleFactor, 1 * scaleFactor, 32);
-            interstageGeo.translate(0, -0.5 * scaleFactor, 0);
-            const interstage = new THREE.Mesh(interstageGeo, materials.carbonFiber);
-            interstage.name = 'interstage';
-            rocketGroup.add(interstage);
-            state.rocketMeshes.push(interstage);
+            const baseEngine = createEngineAssembly(specs.engineScale);
+            engineGroup.add(baseEngine);
 
-            // 4. Lower Tank (LOX)
-            const lowerTankGeo = new THREE.CylinderGeometry(0.9 * scaleFactor, 1.0 * scaleFactor, 4 * scaleFactor, 32);
-            lowerTankGeo.translate(0, -2.5 * scaleFactor, 0);
-            const lowerTank = new THREE.Mesh(lowerTankGeo, materials.brushedMetal);
-            lowerTank.castShadow = true;
-            lowerTank.receiveShadow = true;
-            lowerTank.name = 'lowerTank';
-            rocketGroup.add(lowerTank);
-            state.rocketMeshes.push(lowerTank);
+            // Engine Clustering Logic
+            const count = state.clusterCount;
+            if (count > 1) {
+                const offsets = getClusterOffsets(count, specs.fairingRadius * 0.6);
+                for(let i=0; i<offsets.length - 1; i++) {
+                    const eng = createEngineAssembly(specs.engineScale * 0.7);
+                    eng.position.set(offsets[i].x, 0, offsets[i].z);
+                    engineGroup.add(eng);
+                }
+            }
 
-            // 5. Engine Bay / Nozzles
-            const nozzleGroup = new THREE.Group();
-         
+            rocketGroup.add(engineGroup);
+            state.rocketMeshes.push(engineGroup);
+
+            applyViewMode();
+        }
+
+        function getRocketSpecs(rocketId) {
+            switch(rocketId) {
+                case 'lvm3':
+                    return {
+                        height: 8,
+                        fairingRadius: 1.2,
+                        fairingHeight: 3,
+                        engineScale: 1.2,
+                        defaultCluster: 2,
+                        stages: [
+                            { name: 'booster', radiusTop: 1.5, radiusBottom: 1.5, height: 4, material: materials.orangeFoam },
+                            { name: 'core', radiusTop: 1.2, radiusBottom: 1.2, height: 4, material: materials.darkCarbon }
+                        ]
+                    };
+                case 'falcon9':
+                    return {
+                        height: 10,
+                        fairingRadius: 0.9,
+                        fairingHeight: 3.5,
+                        engineScale: 0.8,
+                        defaultCluster: 9,
+                        stages: [
+                            { name: 'stage1', radiusTop: 0.9, radiusBottom: 0.9, height: 6, material: materials.brushedMetal },
+                            { name: 'interstage', radiusTop: 0.9, radiusBottom: 0.9, height: 1, material: materials.darkCarbon },
+                            { name: 'stage2', radiusTop: 0.9, radiusBottom: 0.9, height: 3, material: materials.brushedMetal }
+                        ]
+                    };
+                case 'sls':
+                    return {
+                        height: 12,
+                        fairingRadius: 1.5,
+                        fairingHeight: 4,
+                        engineScale: 1.4,
+                        defaultCluster: 4,
+                        stages: [
+                            { name: 'coreStage', radiusTop: 1.4, radiusBottom: 1.4, height: 8, material: materials.orangeFoam }
+                        ]
+                    };
+                case 'starship':
+                    return {
+                        height: 11,
+                        fairingRadius: 1.1,
+                        fairingHeight: 4,
+                        engineScale: 1.5,
+                        defaultCluster: 6,
+                        stages: [
+                            { name: 'booster', radiusTop: 1.1, radiusBottom: 1.1, height: 6, material: materials.brushedMetal },
+                            { name: 'ship', radiusTop: 1.1, radiusBottom: 1.1, height: 5, material: materials.whiteCAD }
+                        ]
+                    };
+            }
+        }
+
+        function createEngineAssembly(scale) {
+            const group = new THREE.Group();
+
+            const throatGeo = new THREE.CylinderGeometry(0.2 * scale, 0.15 * scale, 0.4 * scale, 16);
+            throatGeo.translate(0, -0.2 * scale, 0);
+            const throat = new THREE.Mesh(throatGeo, materials.nozzle);
+            group.add(throat);
+
+            const bellGeo = new THREE.CylinderGeometry(0.15 * scale, 0.5 * scale, 1 * scale, 32, 1, true);
+            bellGeo.translate(0, -0.9 * scale, 0);
+            const pos = bellGeo.attributes.position;
+            const norm = bellGeo.attributes.normal;
+            for(let i=0; i<norm.count; i++) norm.setY(i, -norm.getY(i));
+            
+            const bell = new THREE.Mesh(bellGeo, materials.nozzle);
+            bell.material.side = THREE.BackSide;
+            group.add(bell);
+
+            return group;
+        }
+
+        function getClusterOffsets(count, radius) {
+            const offsets = [];
+            for (let i = 0; i < count; i++) {
+                const angle = (i / count) * Math.PI * 2;
+                offsets.push({
+                    x: Math.cos(angle) * radius,
+                    z: Math.sin(angle) * radius
+                });
+            }
+            return offsets;
+        }
+
+        function updateClusterUI(val) {
+            state.clusterCount = val;
+            clusterInput.value = val;
+            document.getElementById('cluster-val').textContent = val;
+        }
+
+        // --- UI Interactions ---
+
+        document.getElementById('rocket-select').addEventListener('change', (e) => {
+            state.selectedRocket = e.target.value;
+            buildRocket();
+            calculateTelemetry();
+        });
+
+        function setViewMode(mode) {
+            state.viewMode = mode;
+            document.querySelectorAll('.btn-group button').forEach(btn => {
+                btn.classList.remove('active');
+                if(btn.textContent.toLowerCase().includes(mode.replace('pbr','PBR').replace('shaded','Shade').replace('wireframe','Wire'))) {
+                    btn.classList.add('active');
+                }
+            });
+            applyViewMode();
+        }
+
+        function applyViewMode() {
+            state.rocketMeshes.forEach(mesh => {
+                if (mesh.isGroup) {
+                    mesh.traverse(child => {
+                        if (child.isMesh) applyMaterialToMesh(child);
+                    });
+                } else {
+                    applyMaterialToMesh(mesh);
+                }
+            });
+        }
+
+        function applyMaterialToMesh(mesh) {
+            if (state.viewMode === 'wireframe') {
+                mesh.material = materials.wireframe;
+            } else if (state.viewMode === 'shaded') {
+                mesh.material = new THREE.MeshStandardMaterial({
+                    color: 0x64748b,
+                    roughness: 0.8,
+                    metalness: 0.2
+                });
+            } else {
+                // Keep original material during PBR
+                if (mesh.name === 'fairing') mesh.material = materials.whiteCAD;
+                else if (mesh.name.includes('interstage')) mesh.material = materials.darkCarbon;
+                else if (mesh.name.includes('stage')) mesh.material = materials.brushedMetal;
+                else if (mesh.name === 'booster') mesh.material = materials.orangeFoam;
+            }
+        }
+
+        function toggleGrid() {
+            state.gridVisible = !state.gridVisible;
+            gridHelper.visible = state.gridVisible;
+        }
+
+        function resetCamera() {
+            camera.position.set(0, 5, 20);
+            controls.target.set(0, 0, 0);
+        }
+
+        function setCameraFocus(target) {
+            state.cameraFocus = target;
+            if (target === 'engine') {
+                camera.position.set(0, -6, 8);
+                controls.target.set(0, -6, 0);
+            } else if (target === 'fairing') {
+                camera.position.set(0, 6, 8);
+                controls.target.set(0, 4, 0);
+            } else {
+                resetCamera();
+            }
+        }
+
+        explodeSlider.addEventListener('input', (e) => {
+            state.explodedView = parseFloat(e.target.value);
+            document.getElementById('explode-val').textContent = Math.round(state.explodedView * 100) + '%';
+            updateExplosion();
+        });
+
+        function updateExplosion() {
+            const factor = state.explodedView;
+            rocketGroup.traverse(child => {
+                if (child.name === 'fairing') child.position.y = factor * 5;
+                if (child.name === 'stage2') child.position.y = factor * 3;
+                if (child.name === 'interstage') child.position.y = factor * 1.5;
+                if (child.name === 'stage1') child.position.y = -factor * 3;
+                if (child.name === 'booster') child.position.y = -factor * 3;
+                if (child.name === 'engines') child.position.y = -6 - (factor * 5);
+            });
+        }
+
+        throttleInput.addEventListener('input', (e) => {
+            state.throttle = e.target.value / 100;
+            document.getElementById('throttle-val').textContent = e.target.value + '%';
+            calculateTelemetry();
+        });
+
+        pressureInput.addEventListener('input', (e) => {
+            state.chamberPressure = parseInt(e.target.value);
+            document.getElementById('pressure-val').textContent = state.chamberPressure + ' bar';
+            calculateTelemetry();
+        });
+
+        expansionInput.addEventListener('input', (e) => {
+            state.expansionRatio = parseInt(e.target.value);
+            document.getElementById('expansion-val').textContent = state.expansionRatio + ':1';
+            calculateTelemetry();
+        });
+
+        clusterInput.addEventListener('input', (e) => {
+            state.clusterCount = parseInt(e.target.value);
+            document.getElementById('cluster-val').textContent = state.clusterCount;
+            buildRocket();
+            calculateTelemetry();
+        });
+
+        function calculateTelemetry() {
+            const baseThrustPerEngine = 1800;
+            const totalThrust = baseThrustPerEngine * state.clusterCount * state.throttle * (state.chamberPressure / 100);
+            
+            const baseIsp = 310;
+            const vacuumIsp = 350;
+            const isp = baseIsp + (vacuumIsp - baseIsp) * (state.expansionRatio / 80);
+            
+            const massFlow = totalThrust / (isp * 9.81);
+            const dryMass = 30000;
+            const wetMass = 550000;
+            const currentMass = dryMass + (wetMass - dryMass) * state.throttle;
+            const twr = totalThrust / (currentMass * 0.00981);
+
+            thrustDisplay.textContent = totalThrust.toFixed(1);
+            ispDisplay.textContent = Math.round(isp);
+            massFlowDisplay.textContent = massFlow.toFixed(1);
+            twrDisplay.textContent = twr.toFixed(2);
+        }
+
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+
+        buildRocket();
+        calculateTelemetry();
+        animate();
+
+    </script>
+</body>
+</html>
