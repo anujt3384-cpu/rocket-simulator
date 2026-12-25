@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pro Aerospace Simulator</title>
+    <title>Pro Aerospace Simulator v6.5</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     
@@ -34,11 +34,11 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 0 24px;
+            padding: 0 16px;
             font-weight: 700;
-            font-size: 14px;
+            font-size: 13px;
             letter-spacing: 0.8px;
-            height: 56px;
+            height: 50px;
             flex-shrink: 0;
             z-index: 20;
         }
@@ -47,18 +47,19 @@
             display: flex;
             flex: 1;
             width: 100%;
-            height: calc(100dvh - 56px);
+            height: calc(100dvh - 50px);
             overflow: hidden;
+            position: relative;
         }
 
         #assembler {
-            width: 320px;
+            width: 300px;
             background: #0d1117;
             border-right: 1px solid #30363d;
-            padding: 20px;
+            padding: 16px;
             display: flex;
             flex-direction: column;
-            gap: 16px;
+            gap: 12px;
             overflow-y: auto;
             flex-shrink: 0;
             z-index: 10;
@@ -80,13 +81,13 @@
         }
 
         #telemetry-sidebar {
-            width: 360px;
+            width: 320px;
             background: #0d1117;
             border-left: 1px solid #30363d;
-            padding: 20px;
+            padding: 16px;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 16px;
             font-family: monospace;
             overflow-y: auto;
             flex-shrink: 0;
@@ -99,22 +100,22 @@
             letter-spacing: 1.5px;
             color: #8b949e;
             border-bottom: 1px solid #30363d;
-            padding-bottom: 8px;
-            margin-bottom: 4px;
+            padding-bottom: 6px;
+            margin-bottom: 2px;
             font-weight: 600;
         }
 
         .section-group {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 8px;
         }
 
         .selector-card {
             background: #161b22;
             border: 1px solid #30363d;
             color: #c9d1d9;
-            padding: 12px;
+            padding: 10px;
             border-radius: 8px;
             cursor: pointer;
             transition: all 0.2s ease;
@@ -129,57 +130,57 @@
         }
 
         .card-title {
-            font-size: 13px;
+            font-size: 12px;
             font-weight: bold;
             color: #f0f6fc;
             margin-bottom: 2px;
         }
 
         .card-subtext {
-            font-size: 11px;
+            font-size: 10px;
             color: #8b949e;
         }
 
         .specs-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 12px;
+            gap: 8px;
         }
 
         .spec-card {
             background: #161b22;
             border: 1px solid #30363d;
-            padding: 12px;
+            padding: 10px;
             border-radius: 8px;
         }
 
         .spec-label {
-            font-size: 10px;
+            font-size: 9px;
             color: #8b949e;
             letter-spacing: 0.5px;
         }
 
         .spec-value {
-            font-size: 18px;
+            font-size: 16px;
             font-weight: bold;
             color: #58a6ff;
-            margin-top: 6px;
+            margin-top: 4px;
         }
 
         .button-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 10px;
+            gap: 8px;
         }
 
         button.control-btn {
             background: #238636;
             border: 1px solid #2ea043;
             color: white;
-            padding: 12px 16px;
+            padding: 10px 12px;
             border-radius: 8px;
             font-family: inherit;
-            font-size: 13px;
+            font-size: 12px;
             font-weight: bold;
             cursor: pointer;
             transition: background 0.15s;
@@ -199,15 +200,6 @@
             background: #e3b341;
         }
 
-        button.control-btn.abort {
-            background: #da3633;
-            border-color: #f85149;
-        }
-
-        button.control-btn.abort:hover {
-            background: #f85149;
-        }
-
         button.control-btn.secondary {
             background: #21262d;
             border-color: #30363d;
@@ -223,18 +215,18 @@
             justify-content: space-between;
             background: #161b22;
             border: 1px solid #30363d;
-            padding: 10px 14px;
+            padding: 8px 12px;
             border-radius: 8px;
-            font-size: 12px;
+            font-size: 11px;
             color: #c9d1d9;
         }
 
         .toggle-switch {
-            width: 40px;
-            height: 20px;
+            width: 36px;
+            height: 18px;
             background: #21262d;
             border: 1px solid #30363d;
-            border-radius: 10px;
+            border-radius: 9px;
             position: relative;
             cursor: pointer;
             transition: background 0.3s;
@@ -243,8 +235,8 @@
         .toggle-switch::after {
             content: '';
             position: absolute;
-            width: 16px;
-            height: 16px;
+            width: 14px;
+            height: 14px;
             background: #8b949e;
             border-radius: 50%;
             top: 1px;
@@ -257,15 +249,42 @@
         }
 
         .toggle-switch.active::after {
-            left: 21px;
+            left: 19px;
             background: #ffffff;
+        }
+
+        /* Responsive Mobile Fix */
+        @media (max-width: 900px) {
+            #main-container {
+                flex-direction: column;
+                overflow-y: auto;
+            }
+
+            #assembler {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #30363d;
+                max-height: 250px;
+            }
+
+            #viewport-container {
+                width: 100%;
+                height: 400px;
+                flex-shrink: 0;
+            }
+
+            #telemetry-sidebar {
+                width: 100%;
+                border-left: none;
+                border-top: 1px solid #30363d;
+            }
         }
     </style>
 </head>
 <body>
 
     <header>
-        <div>PRO AEROSPACE SIMULATOR v6.0</div>
+        <div>PRO AEROSPACE SIMULATOR v6.5</div>
         <div id="mission-status" style="color: #a371f7;">STATUS: PRE-LAUNCH PAD</div>
         <div id="sim-time">TIME: 00:00:00</div>
     </header>
@@ -293,7 +312,7 @@
                 </div>
             </div>
 
-            <div class="panel-title" style="margin-top: 10px;">2. Engine Configuration</div>
+            <div class="panel-title" style="margin-top: 8px;">2. Engine Configuration</div>
             <div class="section-group" id="engine-list">
                 <div class="selector-card active" data-engine="std">
                     <div class="card-title">Nominal Engine Suite</div>
@@ -337,14 +356,14 @@
                 </div>
             </div>
 
-            <div class="panel-title" style="margin-top: 10px;">Flight Controls</div>
+            <div class="panel-title" style="margin-top: 8px;">Flight Controls</div>
             <div class="button-grid">
                 <button id="launch-btn" class="control-btn">IGNITE</button>
                 <button id="pause-btn" class="control-btn pause">PAUSE</button>
                 <button id="restart-btn" class="control-btn secondary" style="grid-column: span 2;">ABORT & RECENTER</button>
             </div>
 
-            <div class="panel-title" style="margin-top: 10px;">System Config</div>
+            <div class="panel-title" style="margin-top: 8px;">System Config</div>
             <div class="toggle-container">
                 <span>Trajectory Trace</span>
                 <div class="toggle-switch active" id="toggle-trace"></div>
@@ -358,8 +377,8 @@
                 <div class="toggle-switch" id="toggle-cam"></div>
             </div>
 
-            <div class="panel-title" style="margin-top: 10px;">Orbit Instructions</div>
-            <div style="font-size: 11px; color: #8b949e; line-height: 1.6;">
+            <div class="panel-title" style="margin-top: 8px;">Orbit Instructions</div>
+            <div style="font-size: 10px; color: #8b949e; line-height: 1.5;">
                 <strong>Rotate:</strong> Left Click + Drag<br>
                 <strong>Pan:</strong> Right Click + Drag<br>
                 <strong>Zoom:</strong> Scroll Wheel
