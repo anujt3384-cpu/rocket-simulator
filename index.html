@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pro Aerospace Simulator v3.0</title>
+    <title>Pro Aerospace Simulator v5.0</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     
@@ -258,7 +258,7 @@
 <body>
 
     <header>
-        <div>PRO AEROSPACE SIMULATOR v3.5</div>
+        <div>PRO AEROSPACE SIMULATOR v5.0</div>
         <div id="mission-status" style="color: #a371f7;">STATUS: PRE-LAUNCH PAD</div>
         <div id="sim-time">TIME: 00:00:00</div>
     </header>
@@ -383,8 +383,9 @@
         scene.background = new THREE.Color(0x05070a);
         scene.fog = new THREE.FogExp2(0x05070a, 0.012);
 
+        // Camera setup focused directly at the rocket base/lower half
         const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
-        camera.position.set(0, 10, 32);
+        camera.position.set(22, 10, 32);
 
         const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
         renderer.setSize(canvas.clientWidth, canvas.clientHeight);
@@ -395,18 +396,21 @@
         controls.dampingFactor = 0.05;
         controls.minDistance = 5;
         controls.maxDistance = 100;
+        // Target the rocket base precisely
+        controls.target.set(0, 5, 0); 
 
         // --- LIGHTING ---
-        const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.6);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
         scene.add(ambientLight);
 
-        const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.8);
-        dirLight.position.set(25, 40, 25);
+        const dirLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
+        dirLight.position.set(20, 40, 30);
+        dirLight.castShadow = true;
         scene.add(dirLight);
 
-        const pointLight = new THREE.PointLight(0x38bdf8, 1.0, 50);
-        pointLight.position.set(-15, 10, -15);
-        scene.add(pointLight);
+        const fillLight = new THREE.DirectionalLight(0x38bdf8, 1.0);
+        fillLight.position.set(-20, 10, -20);
+        scene.add(fillLight);
 
         // --- PAD & ENV ---
         const platformGroup = new THREE.Group();
@@ -421,6 +425,7 @@
 
         // --- ROCKET GROUP ---
         const rocketGroup = new THREE.Group();
+        rocketGroup.position.set(0, 0, 0);
         scene.add(rocketGroup);
 
         // --- TRAJECTORY TRACE ---
@@ -511,7 +516,7 @@
             nose.position.y = 16.25;
             rocketGroup.add(nose);
 
-            // Engine nozzle representation
+            // Engine nozzle representation centered at base
             const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.0, 1.2, 16), matDark);
             engine.position.y = 0.6;
             rocketGroup.add(engine);
@@ -556,12 +561,33 @@
             uiAlt.textContent = "0.0 m";
             uiVel.textContent = "0.0 m/s";
 
+            // Camera focuses on base when sitting on the pad
+            controls.target.set(0, 5, 0);
+
             const flame = rocketGroup.getObjectByName('flame');
             if(flame) flame.material.opacity = 0;
 
             stopAudio();
             clearTrace();
             updateTelemetry();
+        }
+
+        function updateTelemetry() {
+            const spec = ROCKETS[activeModel];
+            const eng = ENGINES[activeEngine];
+            const currentTwr = (spec.baseTwr * eng.twrMultiplier).toFixed(2);
+            document.getElementById('ui-twr').textContent = currentTwr;
+            document.getElementById('ui-dv').textContent = Math.round(spec.dv * eng.twrMultiplier) + " m/s";
+        }
+
+        // --- TRACE LOGIC ---
+        function clearTrace() {
+            tracePoints = [];
+            if(traceLine) {
+                scene.remove(traceLine);
+                traceLine.geometry.dispose();
+                traceLine = null;
+            }
         }
 
         function updateTelemetry() {
@@ -594,8 +620,8 @@
                 traceLine.geometry.dispose();
             }
 
-            constgeom = new THREE.BufferGeometry().setFromPoints(tracePoints);
-            const mat = new THREE.LineBasicMaterial({ color: 0x58a6ff, linewidth: 2 });
+            const geom = new THREE.BufferGeometry().setFromPoints(tracePoints);
+            const mat = new THREE.LineBasicMaterial({ color: 0x58a6ff });
             traceLine = new THREE.Line(geom, mat);
             scene.add(traceLine);
         }
@@ -700,6 +726,9 @@
                 const vy = Math.cos(angle) * altitude;
 
                 rocketGroup.position.set(vx * 0.08, altitude * 0.08, 0);
+
+                // Smoothly adjust camera focus target up to the ascent path
+                controls.target.set(vx * 0.04, Math.min(100, 5 + altitude * 0.04), 0);
 
                 if(!cameraLock && altitude < 600) {
                     platformGroup.position.y = -altitude * 0.08;
