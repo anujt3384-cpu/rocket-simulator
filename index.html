@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pro Aerospace Simulator v6.5</title>
+    <title>Pro Aerospace Simulator v7.0</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     
@@ -50,6 +50,7 @@
             height: calc(100dvh - 50px);
             overflow: hidden;
             position: relative;
+            min-height: 0;
         }
 
         #assembler {
@@ -200,6 +201,15 @@
             background: #e3b341;
         }
 
+        button.control-btn.abort {
+            background: #da3633;
+            border-color: #f85149;
+        }
+
+        button.control-btn.abort:hover {
+            background: #f85149;
+        }
+
         button.control-btn.secondary {
             background: #21262d;
             border-color: #30363d;
@@ -253,7 +263,6 @@
             background: #ffffff;
         }
 
-        /* Responsive Mobile Fix */
         @media (max-width: 900px) {
             #main-container {
                 flex-direction: column;
@@ -264,7 +273,7 @@
                 width: 100%;
                 border-right: none;
                 border-bottom: 1px solid #30363d;
-                max-height: 250px;
+                flex-shrink: 0;
             }
 
             #viewport-container {
@@ -284,7 +293,7 @@
 <body>
 
     <header>
-        <div>PRO AEROSPACE SIMULATOR v6.5</div>
+        <div>PRO AEROSPACE SIMULATOR v7.0</div>
         <div id="mission-status" style="color: #a371f7;">STATUS: PRE-LAUNCH PAD</div>
         <div id="sim-time">TIME: 00:00:00</div>
     </header>
@@ -296,19 +305,19 @@
             <div class="section-group" id="model-list">
                 <div class="selector-card active" data-model="falcon9">
                     <div class="card-title">SpaceX Falcon 9</div>
-                    <div class="card-subtext">Two-stage orbital vehicle. High TWR workhorse.</div>
+                    <div class="card-subtext">Two-stage orbital workhorse. 9 Merlin base.</div>
                 </div>
                 <div class="selector-card" data-model="starship">
                     <div class="card-title">SpaceX Starship</div>
-                    <div class="card-subtext">Super heavy-lift fully reusable architecture.</div>
+                    <div class="card-subtext">Integrated heavy reusable system.</div>
                 </div>
                 <div class="selector-card" data-model="sls">
                     <div class="card-title">NASA SLS Block 1</div>
-                    <div class="card-subtext">Deep space explorer powered by twin SRBs.</div>
+                    <div class="card-subtext">Deep space heavy lift with twin SRBs.</div>
                 </div>
-                <div class="selector-card" data-model="saturn5">
-                    <div class="card-title">Apollo Saturn V</div>
-                    <div class="card-subtext">Historic lunar-mission heavy launch vehicle.</div>
+                <div class="selector-card" data-model="lvm3">
+                    <div class="card-title">ISRO LVM3-M4</div>
+                    <div class="card-subtext">India's heavy lifter. Dual S200 boosters.</div>
                 </div>
             </div>
 
@@ -316,15 +325,15 @@
             <div class="section-group" id="engine-list">
                 <div class="selector-card active" data-engine="std">
                     <div class="card-title">Nominal Engine Suite</div>
-                    <div class="card-subtext">Baseline thrust-to-weight ratio for standard profiles.</div>
+                    <div class="card-subtext">Default cluster configuration.</div>
                 </div>
                 <div class="selector-card" data-engine="high">
                     <div class="card-title">High-Thrust Boost</div>
-                    <div class="card-subtext">+35% thrust output. Rapid acceleration profile.</div>
+                    <div class="card-subtext">+35% chamber pressure. Maximum lift.</div>
                 </div>
                 <div class="selector-card" data-engine="efficiency">
                     <div class="card-title">Deep Space Vacuum</div>
-                    <div class="card-subtext">Optimized for high-altitude orbital insertion.</div>
+                    <div class="card-subtext">High expansion Ratio nozzle. Orbit cert.</div>
                 </div>
             </div>
         </div>
@@ -372,9 +381,10 @@
                 <span>Engine Audio Simulation</span>
                 <div class="toggle-switch active" id="toggle-audio"></div>
             </div>
+            <div class="toggle-switch active" id="toggle-engine-power" style="display:none;"></div>
             <div class="toggle-container">
-                <span>Camera Lock</span>
-                <div class="toggle-switch" id="toggle-cam"></div>
+                <span>Engines Active</span>
+                <div class="toggle-switch active" id="toggle-engine-switch"></div>
             </div>
 
             <div class="panel-title" style="margin-top: 8px;">Orbit Instructions</div>
@@ -388,16 +398,16 @@
 
     <script>
         const ROCKETS = {
-            falcon9: { name: 'SpaceX Falcon 9', height: 15, baseTwr: 1.48, dv: 9300 },
-            starship: { name: 'SpaceX Starship', height: 18, baseTwr: 1.55, dv: 12000 },
-            sls: { name: 'NASA SLS Block 1', height: 19, baseTwr: 1.39, dv: 10500 },
-            saturn5: { name: 'Apollo Saturn V', height: 20, baseTwr: 1.22, dv: 11800 }
+            falcon9: { name: 'SpaceX Falcon 9', height: 16, baseTwr: 1.48, dv: 9300, structure: 'slender' },
+            starship: { name: 'SpaceX Starship', height: 18, baseTwr: 1.55, dv: 12000, structure: 'wide-cone' },
+            sls: { name: 'NASA SLS Block 1', height: 20, baseTwr: 1.39, dv: 10500, structure: 'twin-booster' },
+            lvm3: { name: 'ISRO LVM3-M4', height: 17.5, baseTwr: 1.35, dv: 9800, structure: 's200-boosters' }
         };
 
         const ENGINES = {
-            std: { name: 'Nominal Suite', twrMultiplier: 1.0, smokeColor: 0xffa500, scale: 1.0 },
-            high: { name: 'High-Thrust Boost', twrMultiplier: 1.35, smokeColor: 0xff4500, scale: 1.3 },
-            efficiency: { name: 'Deep Space Vacuum', twrMultiplier: 0.85, smokeColor: 0x88ddff, scale: 0.9 }
+            std: { name: 'Nominal Suite', twrMultiplier: 1.0, smokeColor: 0xffa500, scale: 1.0, nozzles: 9 },
+            high: { name: 'High-Thrust Boost', twrMultiplier: 1.35, smokeColor: 0xff4500, scale: 1.3, nozzles: 9 },
+            efficiency: { name: 'Deep Space Vacuum', twrMultiplier: 0.85, smokeColor: 0x88ddff, scale: 0.9, nozzles: 1 }
         };
 
         const canvas = document.getElementById('canvas3d');
@@ -408,7 +418,7 @@
         scene.fog = new THREE.FogExp2(0x05070a, 0.012);
 
         const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-        camera.position.set(22, 12, 35);
+        camera.position.set(20, 10, 30);
 
         const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false });
         renderer.setSize(container.clientWidth, container.clientHeight);
@@ -466,7 +476,7 @@
         }
 
         function startAudio() {
-            if (!enableAudio) return;
+            if (!enableAudio || !enginesActive) return;
             initAudio();
             if (isPlayingAudio) return;
 
@@ -501,6 +511,7 @@
 
         let activeModel = 'falcon9';
         let activeEngine = 'std';
+        let enginesActive = true;
 
         function rebuildRocket() {
             while(rocketGroup.children.length > 0){
@@ -510,31 +521,123 @@
             const matBody = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.5, roughness: 0.2 });
             const matTrim = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.4 });
             const matDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
-            
-            const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 10, 32), matBody);
-            tank.position.y = 5;
-            tank.castShadow = true;
-            rocketGroup.add(tank);
+            const matOrange = new THREE.MeshStandardMaterial({ color: 0xe07a5f, roughness: 0.6 });
 
-            const interstage = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 1, 32), matTrim);
-            interstage.position.y = 10.5;
-            rocketGroup.add(interstage);
+            const spec = ROCKETS[activeModel];
+            const engineConfig = ENGINES[activeEngine];
 
-            const upperStage = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3.5, 32), matBody);
-            upperStage.position.y = 12.75;
-            rocketGroup.add(upperStage);
+            if (spec.structure === 'slender') {
+                // Falcon 9 Style
+                const booster = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 11, 32), matBody);
+                booster.position.y = 5.5;
+                booster.castShadow = true;
+                rocketGroup.add(booster);
 
-            const nose = new THREE.Mesh(new THREE.ConeGeometry(1.2, 3.5, 32), matBody);
-            nose.position.y = 16.25;
-            rocketGroup.add(nose);
+                const interstage = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.8, 32), matTrim);
+                interstage.position.y = 11.4;
+                rocketGroup.add(interstage);
 
-            const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.0, 1.2, 16), matDark);
-            engine.position.y = 0.6;
-            rocketGroup.add(engine);
+                const secondStage = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 3.5, 32), matBody);
+                secondStage.position.y = 13.5;
+                rocketGroup.add(secondStage);
 
-            const flameGeo = new THREE.ConeGeometry(0.9, 3.5, 16);
-            flameGeo.translate(0, -2, 0);
-            const flameMat = new THREE.MeshBasicMaterial({ color: ENGINES[activeEngine].smokeColor, transparent: true, opacity: 0 });
+                const fairing = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.5, 32), matTrim);
+                fairing.position.y = 16.5;
+                rocketGroup.add(fairing);
+
+            } else if (spec.structure === 'wide-cone') {
+                // Starship Style
+                const mainBody = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 12, 32), matBody);
+                mainBody.position.y = 6;
+                mainBody.castShadow = true;
+                rocketGroup.add(mainBody);
+
+                const noseCone = new THREE.Mesh(new THREE.ConeGeometry(1.6, 5, 32), matBody);
+                noseCone.position.y = 14.5;
+                rocketGroup.add(noseCone);
+
+                const aeroFin1 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 1), matTrim);
+                aeroFin1.position.set(1.7, 4, 0);
+                rocketGroup.add(aeroFin1);
+
+                const aeroFin2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 1), matTrim);
+                aeroFin2.position.set(-1.7, 4, 0);
+                rocketGroup.add(aeroFin2);
+
+            } else if (spec.structure === 'twin-booster') {
+                // SLS Style
+                const coreStage = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 14, 32), matBody);
+                coreStage.position.y = 7;
+                coreStage.castShadow = true;
+                rocketGroup.add(coreStage);
+
+                const boosterL = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 16), matOrange);
+                boosterL.position.set(-1.6, 5, 0);
+                rocketGroup.add(boosterL);
+
+                const boosterR = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 16), matOrange);
+                boosterR.position.set(1.6, 5, 0);
+                rocketGroup.add(boosterR);
+
+                const upper = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 3, 32), matTrim);
+                upper.position.y = 15.5;
+                rocketGroup.add(upper);
+
+                const cone = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2, 32), matTrim);
+                cone.position.y = 18;
+                rocketGroup.add(cone);
+
+            } else if (spec.structure === 's200-boosters') {
+                // LVM3 Style
+                const core = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.0, 12, 32), matBody);
+                core.position.y = 6;
+                core.castShadow = true;
+                rocketGroup.add(core);
+
+                const s200L = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 10, 24), matDark);
+                s200L.position.set(-1.3, 5, 0);
+                rocketGroup.add(s200L);
+
+                const s200R = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 10, 24), matDark);
+                s200R.position.set(1.3, 5, 0);
+                rocketGroup.add(s200R);
+
+                const cryoStage = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 3, 32), matTrim);
+                cryoStage.position.y = 13.5;
+                rocketGroup.add(cryoStage);
+
+                const payCone = new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.5, 32), matTrim);
+                payCone.position.y = 16.2;
+                rocketGroup.add(payCone);
+            }
+
+            // Engine Nozzle Group
+            const nozzleGroup = new THREE.Group();
+            nozzleGroup.position.y = 0.2;
+
+            if (engineConfig.nozzles === 1) {
+                // Single large nozzle
+                const singleNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.7, 1.2, 24), matDark);
+                singleNozzle.position.y = -0.6;
+                nozzleGroup.add(singleNozzle);
+            } else {
+                // Cluster layout (multi-engine)
+                const clusterRadius = 0.45;
+                for (let i = 0; i < 9; i++) {
+                    const angle = (i / 9) * Math.PI * 2;
+                    const x = Math.cos(angle) * clusterRadius;
+                    const z = Math.sin(angle) * clusterRadius;
+                    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.35, 1.0, 16), matDark);
+                    nozzle.position.set(x, -0.5, z);
+                    nozzleGroup.add(nozzle);
+                }
+            }
+            rocketGroup.add(nozzleGroup);
+
+            // Flame Sprite
+            const flameGeo = new THREE.ConeGeometry(0.9 * engineConfig.scale, 4.0 * engineConfig.scale, 16);
+            flameGeo.translate(0, -2.5, 0);
+            const flameMat = new THREE.MeshBasicMaterial({ color: engineConfig.smokeColor, transparent: true, opacity: 0 });
             const flame = new THREE.Mesh(flameGeo, flameMat);
             flame.name = 'flame';
             rocketGroup.add(flame);
@@ -583,9 +686,9 @@
         function updateTelemetry() {
             const spec = ROCKETS[activeModel];
             const eng = ENGINES[activeEngine];
-            const currentTwr = (spec.baseTwr * eng.twrMultiplier).toFixed(2);
+            const currentTwr = enginesActive ? (spec.baseTwr * eng.twrMultiplier).toFixed(2) : "0.00";
             document.getElementById('ui-twr').textContent = currentTwr;
-            document.getElementById('ui-dv').textContent = Math.round(spec.dv * eng.twrMultiplier) + " m/s";
+            document.getElementById('ui-dv').textContent = enginesActive ? Math.round(spec.dv * eng.twrMultiplier) + " m/s" : "0 m/s";
         }
 
         function clearTrace() {
@@ -636,6 +739,10 @@
         });
 
         document.getElementById('launch-btn').addEventListener('click', () => {
+            if(!enginesActive && !isLaunched) {
+                alert("Cannot ignite: Engines are switched off!");
+                return;
+            }
             if(!isLaunched) {
                 isLaunched = true;
                 isPaused = false;
@@ -678,6 +785,24 @@
             if(!enableAudio) stopAudio();
         });
 
+        document.getElementById('toggle-engine-switch').addEventListener('click', (e) => {
+            enginesActive = !enginesActive;
+            e.target.classList.toggle('active', enginesActive);
+            
+            if(!enginesActive) {
+                stopAudio();
+                const flame = rocketGroup.getObjectByName('flame');
+                if(flame) flame.material.opacity = 0;
+                document.getElementById('mission-status').textContent = "STATUS: ENGINES CUT OFF";
+                document.getElementById('mission-status').style.color = "#da3633";
+            } else if(isLaunched) {
+                document.getElementById('mission-status').textContent = "STATUS: ASCENT PHASE";
+                document.getElementById('mission-status').style.color = "#3fb950";
+                startAudio();
+            }
+            updateTelemetry();
+        });
+
         document.getElementById('toggle-cam').addEventListener('click', (e) => {
             cameraLock = !cameraLock;
             e.target.classList.toggle('active', cameraLock);
@@ -689,7 +814,7 @@
             requestAnimationFrame(animate);
             const delta = Math.min(clock.getDelta(), 0.1);
 
-            if(isLaunched && !isPaused && altitude < 50000) {
+            if(isLaunched && !isPaused && enginesActive && altitude < 50000) {
                 flightTime += delta;
                 
                 const mins = Math.floor(flightTime / 60).toString().padStart(2, '0');
@@ -734,6 +859,15 @@
                 }
 
                 updateTrace(rocketGroup.position);
+            } else if (isLaunched && !enginesActive && altitude > 0) {
+                // Freefall physics when engines are cut off
+                altitude = Math.max(0, altitude - 40 * delta);
+                document.getElementById('ui-alt').textContent = altitude.toFixed(1) + " m";
+                document.getElementById('ui-vel').textContent = Math.max(0, velocity - 9.8 * delta).toFixed(1) + " m/s";
+                
+                const flame = rocketGroup.getObjectByName('flame');
+                if(flame) flame.material.opacity = 0;
+                stopAudio();
             }
 
             controls.update();
