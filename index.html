@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pro Aerospace Simulator v7.5</title>
+    <title>Pro Aerospace Simulator v8.0</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     
@@ -51,6 +51,7 @@
             overflow: hidden;
             position: relative;
             min-height: 0;
+            transition: all 0.3s ease;
         }
 
         #assembler {
@@ -64,6 +65,7 @@
             overflow-y: auto;
             flex-shrink: 0;
             z-index: 10;
+            transition: width 0.3s ease, opacity 0.3s ease;
         }
 
         #viewport-container {
@@ -73,6 +75,7 @@
             overflow: hidden;
             min-width: 0;
             min-height: 0;
+            transition: flex 0.3s ease;
         }
 
         canvas {
@@ -93,6 +96,36 @@
             overflow-y: auto;
             flex-shrink: 0;
             z-index: 10;
+            transition: width 0.3s ease, opacity 0.3s ease;
+        }
+
+        /* Fullscreen Layout State */
+        #main-container.fullscreen #assembler {
+            width: 0;
+            padding: 0;
+            border-right: none;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #main-container.fullscreen #telemetry-sidebar {
+            width: 0;
+            padding: 0;
+            border-left: none;
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        #stop-overlay {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 30;
+            display: none;
+        }
+
+        #main-container.fullscreen #stop-overlay {
+            display: block;
         }
 
         .panel-title {
@@ -269,6 +302,10 @@
                 overflow-y: auto;
             }
 
+            #main-container.fullscreen {
+                flex-direction: column;
+            }
+
             #assembler {
                 width: 100%;
                 border-right: none;
@@ -293,7 +330,7 @@
 <body>
 
     <header>
-        <div>PRO AEROSPACE SIMULATOR v7.5</div>
+        <div>PRO AEROSPACE SIMULATOR v8.0</div>
         <div id="mission-status" style="color: #a371f7;">STATUS: PRE-LAUNCH PAD</div>
         <div id="sim-time">TIME: 00:00:00</div>
     </header>
@@ -341,6 +378,11 @@
         <!-- CENTER PANEL: 3D VIEWPORT -->
         <div id="viewport-container">
             <canvas id="canvas3d"></canvas>
+            
+            <!-- Stop Button Overlay visible on Fullscreen Mode -->
+            <div id="stop-overlay">
+                <button id="stop-flight-btn" class="control-btn abort">STOP SIMULATION</button>
+            </div>
         </div>
 
         <!-- RIGHT PANEL: TELEMETRY & CONTROLS -->
@@ -411,6 +453,7 @@
 
         const canvas = document.getElementById('canvas3d');
         const container = document.getElementById('viewport-container');
+        const mainContainer = document.getElementById('main-container');
 
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x05070a);
@@ -526,7 +569,6 @@
             const engineConfig = ENGINES[activeEngine];
 
             if (spec.structure === 'slender') {
-                // Falcon 9 Style
                 const booster = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 11, 32), matBody);
                 booster.position.y = 5.5;
                 booster.castShadow = true;
@@ -545,7 +587,6 @@
                 rocketGroup.add(fairing);
 
             } else if (spec.structure === 'wide-cone') {
-                // Starship Style
                 const mainBody = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 12, 32), matBody);
                 mainBody.position.y = 6;
                 mainBody.castShadow = true;
@@ -564,7 +605,6 @@
                 rocketGroup.add(aeroFin2);
 
             } else if (spec.structure === 'twin-booster') {
-                // SLS Style
                 const coreStage = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 14, 32), matBody);
                 coreStage.position.y = 7;
                 coreStage.castShadow = true;
@@ -574,7 +614,7 @@
                 boosterL.position.set(-1.6, 5, 0);
                 rocketGroup.add(boosterL);
 
-                const boosterR = new THRE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 16), matOrange);
+                const boosterR = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 16), matOrange);
                 boosterR.position.set(1.6, 5, 0);
                 rocketGroup.add(boosterR);
 
@@ -587,7 +627,6 @@
                 rocketGroup.add(cone);
 
             } else if (spec.structure === 's200-boosters') {
-                // LVM3 Style
                 const core = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.0, 12, 32), matBody);
                 core.position.y = 6;
                 core.castShadow = true;
@@ -610,7 +649,6 @@
                 rocketGroup.add(payCone);
             }
 
-            // Engine Nozzle Group
             const nozzleGroup = new THREE.Group();
             nozzleGroup.position.y = 0.2;
 
@@ -631,7 +669,6 @@
             }
             rocketGroup.add(nozzleGroup);
 
-            // Flame Sprite
             const flameGeo = new THREE.ConeGeometry(0.9 * engineConfig.scale, 4.0 * engineConfig.scale, 16);
             flameGeo.translate(0, -2.5, 0);
             const flameMat = new THREE.MeshBasicMaterial({ color: engineConfig.smokeColor, transparent: true, opacity: 0 });
@@ -678,6 +715,28 @@
             stopAudio();
             clearTrace();
             updateTelemetry();
+        }
+
+        function enterFullscreenMode() {
+            if (!mainContainer.classList.contains('fullscreen')) {
+                mainContainer.classList.add('fullscreen');
+                setTimeout(() => {
+                    camera.aspect = container.clientWidth / container.clientHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(container.clientWidth, container.clientHeight);
+                }, 300);
+            }
+        }
+
+        function exitFullscreenMode() {
+            if (mainContainer.classList.contains('fullscreen')) {
+                mainContainer.classList.remove('fullscreen');
+                setTimeout(() => {
+                    camera.aspect = container.clientWidth / container.clientHeight;
+                    camera.updateProjectionMatrix();
+                    renderer.setSize(container.clientWidth, container.clientHeight);
+                }, 300);
+            }
         }
 
         function updateTelemetry() {
@@ -748,6 +807,9 @@
                 document.getElementById('launch-btn').textContent = "THRUSTING";
                 document.getElementById('pause-btn').textContent = "PAUSE";
                 startAudio();
+
+                // Automatically hide panels for full screen
+                enterFullscreenMode();
             }
         });
 
@@ -768,7 +830,16 @@
             }
         });
 
-        document.getElementById('restart-btn').addEventListener('click', resetRocketState);
+        document.getElementById('restart-btn').addEventListener('click', () => {
+            exitFullscreenMode();
+            resetRocketState();
+        });
+
+        // Dedicated Stop button in fullscreen mode
+        document.getElementById('stop-flight-btn').addEventListener('click', () => {
+            exitFullscreenMode();
+            resetRocketState();
+        });
 
         document.getElementById('toggle-trace').addEventListener('click', (e) => {
             showTrace = !showTrace;
