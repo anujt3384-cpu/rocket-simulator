@@ -2,265 +2,286 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rocket Simulator</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2D Rocket Simulator</title>
     <style>
-        body {
+        * {
+            box-sizing: border-box;
             margin: 0;
             padding: 0;
-            background: #0b0f19;
-            color: #ffffff;
-            font-family: Arial, sans-serif;
-            display: flex;
-            height: 100vh;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            background-color: #0d1117;
+            color: #f0f6fc;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             overflow: hidden;
-        }
-        #sidebar {
-            width: 250px;
-            background: #111827;
-            border-right: 1px solid #1f2937;
+            width: 100vw;
+            height: 100dvh;
             display: flex;
             flex-direction: column;
-            padding: 20px;
-            box-sizing: border-box;
         }
-        h2 {
-            font-size: 1.2rem;
-            margin-top: 0;
-            color: #38bdf8;
-        }
-        .part {
-            background: #1f2937;
-            padding: 10px;
-            margin-bottom: 10px;
-            border-radius: 6px;
-            cursor: pointer;
-            text-align: center;
-            border: 1px solid #374151;
-            transition: background 0.2s;
-        }
-        .part:hover {
-            background: #374151;
-        }
+
         #main {
-            flex-grow: 1;
-            display: flex;
-            flex-direction: column;
             position: relative;
-        }
-        canvas {
-            background: #020617;
+            width: 100%;
             flex-grow: 1;
-            display: block;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #1c2128 0%, #0d1117 100%);
         }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
         #telemetry {
             position: absolute;
-            top: 20px;
-            left: 20px;
-            background: rgba(17, 24, 39, 0.8);
-            padding: 15px;
-            border-radius: 8px;
-            border: 1px solid #374151;
+            top: 15px;
+            left: 15px;
+            background: rgba(22, 27, 34, 0.85);
+            backdrop-filter: blur(5px);
+            border: 1px solid #30363d;
+            border-radius: 6px;
+            padding: 12px;
             font-family: monospace;
-            font-size: 0.9rem;
+            font-size: 13px;
+            line-height: 1.6;
             pointer-events: none;
+            z-index: 10;
         }
+
         #controls {
             position: absolute;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
+            bottom: 15px;
+            right: 15px;
             display: flex;
             gap: 10px;
+            z-index: 10;
         }
-        button.action-btn {
-            background: #2563eb;
-            color: white;
-            border: none;
+
+        button {
+            background-color: #21262d;
+            border: 1px solid #30363d;
+            color: #f0f6fc;
             padding: 10px 20px;
             border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
             cursor: pointer;
-            font-weight: bold;
-            font-size: 1rem;
-            transition: background 0.2s;
+            white-space: nowrap;
+            transition: background-color 0.15s, border-color 0.15s;
         }
-        button.action-btn:hover {
-            background: #1d4ed8;
+
+        button:hover {
+            background-color: #30363d;
+            border-color: #8b949e;
         }
-        button.action-btn.reset {
-            background: #dc2626;
+
+        button:active {
+            background-color: #1f242c;
         }
-        button.action-btn.reset:hover {
-            background: #b91c1c;
+
+        #palette {
+            background: #161b22;
+            border-top: 1px solid #30363d;
+            padding: 15px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-shrink: 0;
+            z-index: 10;
         }
-        @media (max-width: 768px) {
-            body {
-                flex-direction: column;
-            }
-            #sidebar {
-                width: 100%;
-                border-right: none;
-                border-bottom: 1px solid #1f2937;
-                padding: 12px;
-                flex-direction: row;
-                flex-wrap: wrap;
-                gap: 8px;
-                align-items: center;
-                flex-shrink: 0;
-            }
-            #sidebar h2 {
-                width: 100%;
-                margin-bottom: 4px;
-                font-size: 1rem;
-            }
-            .part {
-                flex: 1 1 auto;
-                margin-bottom: 0;
-                padding: 8px 10px;
-                font-size: 0.9rem;
-            }
-            #main {
-                min-height: 0;
-                min-width: 0;
-                flex: 1;
-            }
-            canvas {
-                width: 100%;
-                height: 100%;
-                min-height: 0;
-            }
-            #telemetry {
-                top: 10px;
-                left: 10px;
-                padding: 10px;
-                font-size: 0.8rem;
-            }
-            #controls {
-                bottom: 12px;
-            }
+
+        .palette-btn {
+            background: #21262d;
+            border: 1px solid #30363d;
+            color: #c9d1d9;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .palette-btn:hover {
+            color: #ffffff;
+            border-color: #58a6ff;
         }
     </style>
 </head>
 <body>
 
-    <div id="sidebar">
-        <h2>Parts Palette</h2>
-        <div class="part" onclick="addPart('Command Pod')">Command Pod</div>
-        <div class="part" onclick="addPart('Fuel Tank')">Fuel Tank</div>
-        <div class="part" onclick="addPart('Rocket Engine')">Rocket Engine</div>
-    </div>
-
     <div id="main">
+        <canvas id="simCanvas"></canvas>
         <div id="telemetry">
             Altitude: <span id="alt">0.0</span> m<br>
             Velocity: <span id="vel">0.0</span> m/s<br>
             Fuel: <span id="fuel">100</span>%
         </div>
-        <canvas id="simCanvas"></canvas>
         <div id="controls">
-            <button class="action-btn" onclick="toggleLaunch()">Launch / Ignite</button>
-            <button class="action-btn reset" onclick="resetSim()">Reset</button>
+            <button id="launchBtn">Launch</button>
+            <button id="resetBtn">Reset</button>
         </div>
+    </div>
+
+    <div id="palette">
+        <div style="align-self: center; font-weight: bold; font-size: 12px; color: #8b949e;">Parts Palette:</div>
+        <button class="palette-btn" data-part="pod">Command Pod</button>
+        <button class="palette-btn" data-part="tank">Fuel Tank</button>
+        <button class="palette-btn" data-part="engine">Rocket Engine</button>
     </div>
 
     <script>
         const canvas = document.getElementById('simCanvas');
         const ctx = canvas.getContext('2d');
+        const altEl = document.getElementById('alt');
+        const velEl = document.getElementById('vel');
+        const fuelEl = document.getElementById('fuel');
+        const launchBtn = document.getElementById('launchBtn');
+        const resetBtn = document.getElementById('resetBtn');
 
-        let rocketParts = [];
+        let rocketParts = ['pod', 'tank', 'engine'];
         let launched = false;
         let altitude = 0;
         let velocity = 0;
         let fuel = 100;
-        let rocketY = 0;
+        let engineGlow = 0;
 
         function resizeCanvas() {
-            canvas.width = canvas.parentElement.clientWidth;
-            canvas.height = canvas.parentElement.clientHeight;
-            drawRocket();
+            canvas.width = canvas.parentElement.clientWidth * window.devicePixelRatio;
+            canvas.height = canvas.parentElement.clientHeight * window.devicePixelRatio;
+            ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
         }
+
         window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
 
+        document.querySelectorAll('.palette-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                if (!launched && rocketParts.length < 5) {
+                    rocketParts.push(e.target.getAttribute('data-part'));
+                    draw();
+                }
+            });
+        });
 
-
-        function addPart(name) {
-            if (!launched) {
-                rocketParts.push(name);
-                drawRocket();
+        launchBtn.addEventListener('click', () => {
+            if (fuel > 0) {
+                launched = true;
             }
-        }
+        });
 
-        function toggleLaunch() {
-            if (rocketParts.length > 0) {
-                launched = !launched;
-            }
-        }
-
-        function resetSim() {
+        resetBtn.addEventListener('click', () => {
             launched = false;
             altitude = 0;
             velocity = 0;
             fuel = 100;
-            rocketParts = [];
-            drawRocket();
-        }
+            altEl.textContent = '0.0';
+            velEl.textContent = '0.0';
+            fuelEl.textContent = '100';
+            draw();
+        });
 
-        function update() {
+        function updatePhysics() {
             if (launched && fuel > 0) {
-                velocity += 0.2;
+                velocity += 0.15;
                 altitude += velocity;
-                fuel = Math.max(0, fuel - 0.5);
-            } else if (launched && fuel <= 0 && altitude > 0) {
-                velocity -= 0.1; // gravity
-                altitude = Math.max(0, altitude + velocity);
-                if (altitude === 0) launched = false;
-            }
+                fuel = Math.max(0, fuel - 0.2);
+                engineGlow = Math.random() > 0.3 ? 1 : 0.7;
 
-            document.getElementById('alt').innerText = altitude.toFixed(1);
-            document.getElementById('vel').innerText = velocity.toFixed(1);
-            document.getElementById('fuel').innerText = fuel.toFixed(0);
+                altEl.textContent = altitude.toFixed(1);
+                velEl.textContent = velocity.toFixed(1);
+                fuelEl.textContent = Math.round(fuel);
+
+                if (fuel === 0) {
+                    engineGlow = 0;
+                }
+            } else if (!launched) {
+                velocity = Math.max(0, velocity - 0.5);
+                altitude = Math.max(0, altitude - velocity);
+                altEl.textContent = altitude.toFixed(1);
+            }
         }
 
-        function drawRocket() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            const centerX = canvas.width / 2;
-            const baseY = canvas.height - 150 - (altitude * 2);
+        function draw() {
+            ctx.clearRect(0, 0, canvas.parentElement.clientWidth, canvas.parentElement.clientHeight);
 
-            ctx.fillStyle = '#38bdf8';
-            
-            let currentY = baseY;
-            for (let i = rocketParts.length - 1; i >= 0; i--) {
-                ctx.fillRect(centerX - 20, currentY, 40, 40);
-                ctx.fillStyle = '#ffffff';
-                ctx.font = '10px Arial';
+            const screenWidth = canvas.parentElement.clientWidth;
+            const screenHeight = canvas.parentElement.clientHeight;
+
+            // Draw ground
+            ctx.fillStyle = '#21262d';
+            ctx.fillRect(0, screenHeight - 40, screenWidth, 40);
+
+            if (rocketParts.length === 0) {
+                ctx.fillStyle = '#8b949e';
+                ctx.font = '14px monospace';
                 ctx.textAlign = 'center';
-                ctx.fillText(rocketParts[i].split(' ')[0], centerX, currentY + 25);
-                ctx.fillStyle = '#38bdf8';
-                currentY -= 45;
+                ctx.fillText('Select parts from the bottom palette to build your rocket', screenWidth / 2, screenHeight / 2);
+                return;
             }
 
-            if (launched && fuel > 0 && rocketParts.length > 0) {
-                const flameY = baseY + 40;
-                ctx.fillStyle = '#f97316';
-                ctx.beginPath();
-                ctx.moveTo(centerX - 15, flameY);
-                ctx.lineTo(centerX + 15, flameY);
-                ctx.lineTo(centerX, flameY + 30 + Math.random() * 20);
-                ctx.fill();
-            }
+            const scaleX = 40;
+            const scaleY = 50;
+            const startX = screenWidth / 2;
+            const startY = screenHeight - 60 - altitude;
+
+            rocketParts.forEach((part, index) => {
+                const currentY = startY - (index * scaleY);
+                ctx.strokeStyle = '#30363d';
+                ctx.lineWidth = 1;
+
+                if (part === 'pod') {
+                    ctx.fillStyle = '#58a6ff';
+                    ctx.beginPath();
+                    ctx.moveTo(startX - scaleX/2, currentY);
+                    ctx.lineTo(startX, currentY - scaleY);
+                    ctx.lineTo(startX + scaleX/2, currentY);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+                } else if (part === 'tank') {
+                    ctx.fillStyle = '#8b949e';
+                    ctx.fillRect(startX - scaleX/2, currentY - scaleY, scaleX, scaleY);
+                    ctx.strokeRect(startX - scaleX/2, currentY - scaleY, scaleX, scaleY);
+                } else if (part === 'engine') {
+                    ctx.fillStyle = '#f0f6fc';
+                    ctx.beginPath();
+                    ctx.moveTo(startX - scaleX/2, currentY - scaleY);
+                    ctx.lineTo(startX + scaleX/2, currentY - scaleY);
+                    ctx.lineTo(startX + scaleX/4, currentY);
+                    ctx.lineTo(startX - scaleX/4, currentY);
+                    ctx.closePath();
+                    ctx.fill();
+                    ctx.stroke();
+
+                    // Flame
+                    if (launched && fuel > 0 && index === rocketParts.length - 1) {
+                        ctx.fillStyle = '#ff7b72';
+                        ctx.beginPath();
+                        ctx.moveTo(startX - scaleX/4, currentY);
+                        ctx.lineTo(startX + scaleX/4, currentY);
+                        ctx.lineTo(startX, currentY + (30 * engineGlow));
+                        ctx.closePath();
+                        ctx.fill();
+                    }
+                }
+            });
         }
 
         function loop() {
-            update();
-            drawRocket();
+            updatePhysics();
+            draw();
             requestAnimationFrame(loop);
         }
 
-        // Initial sizing and startup draw
-        resizeCanvas();
+        draw();
         loop();
     </script>
 </body>
 </html>
-
