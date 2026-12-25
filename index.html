@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pro Aerospace Trajectory Simulator</title>
+    <title>Pro Aerospace Simulator v3.0</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     
@@ -118,6 +118,7 @@
         .selector-card.active {
             border-color: #58a6ff;
             background: #1c2128;
+            outline: 1px solid #58a6ff;
         }
 
         .card-title {
@@ -257,7 +258,7 @@
 <body>
 
     <header>
-        <div>PRO AEROSPACE SIMULATOR v3.0</div>
+        <div>PRO AEROSPACE SIMULATOR v3.5</div>
         <div id="mission-status" style="color: #a371f7;">STATUS: PRE-LAUNCH PAD</div>
         <div id="sim-time">TIME: 00:00:00</div>
     </header>
@@ -379,10 +380,11 @@
         // --- SCENE SETUP ---
         const canvas = document.getElementById('canvas3d');
         const scene = new THREE.Scene();
-        scene.fog = new THREE.FogExp2(0x05070a, 0.015);
+        scene.background = new THREE.Color(0x05070a);
+        scene.fog = new THREE.FogExp2(0x05070a, 0.012);
 
         const camera = new THREE.PerspectiveCamera(45, canvas.clientWidth / canvas.clientHeight, 0.1, 1000);
-        camera.position.set(0, 12, 40);
+        camera.position.set(0, 10, 32);
 
         const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
         renderer.setSize(canvas.clientWidth, canvas.clientHeight);
@@ -395,18 +397,25 @@
         controls.maxDistance = 100;
 
         // --- LIGHTING ---
-        scene.add(new THREE.AmbientLight(0x1e293b, 0.8));
-        const dirLight = new THREE.DirectionalLight(0xfff8e7, 1.5);
-        dirLight.position.set(30, 50, 30);
+        const ambientLight = new THREE.AmbientLight(0xdbeafe, 0.6);
+        scene.add(ambientLight);
+
+        const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.8);
+        dirLight.position.set(25, 40, 25);
         scene.add(dirLight);
+
+        const pointLight = new THREE.PointLight(0x38bdf8, 1.0, 50);
+        pointLight.position.set(-15, 10, -15);
+        scene.add(pointLight);
 
         // --- PAD & ENV ---
         const platformGroup = new THREE.Group();
         scene.add(platformGroup);
 
-        const padGeo = new THREE.CylinderGeometry(15, 15, 0.5, 64);
-        const padMat = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.8 });
-        const padMesh = new THREE.Mesh(padGeo, padMat);
+        const padMesh = new THREE.Mesh(
+            new THREE.CylinderGeometry(14, 14, 0.5, 64),
+            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7, metalness: 0.3 })
+        );
         padMesh.position.y = -0.25;
         platformGroup.add(padMesh);
 
@@ -441,24 +450,23 @@
 
             audioOsc = audioCtx.createOscillator();
             audioOsc.type = 'sawtooth';
-            audioOsc.frequency.setValueAtTime(40, audioCtx.currentTime);
+            audioOsc.frequency.setValueAtTime(35, audioCtx.currentTime);
 
-            // Filter for rumble
             const filter = audioCtx.createBiquadFilter();
             filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(150, audioCtx.currentTime);
+            filter.frequency.setValueAtTime(120, audioCtx.currentTime);
 
             audioOsc.connect(filter);
             filter.connect(audioGain);
             audioOsc.start();
 
-            audioGain.gain.setTargetAtTime(0.2, audioCtx.currentTime, 0.5);
+            audioGain.gain.setTargetAtTime(0.18, audioCtx.currentTime, 0.4);
             isPlayingAudio = true;
         }
 
         function stopAudio() {
             if (!isPlayingAudio || !audioGain) return;
-            audioGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.3);
+            audioGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.2);
             setTimeout(() => {
                 if (audioOsc) {
                     audioOsc.stop();
@@ -466,7 +474,7 @@
                     audioOsc = null;
                 }
                 isPlayingAudio = false;
-            }, 300);
+            }, 250);
         }
 
         // --- BUILD ROCKET ---
@@ -478,26 +486,38 @@
                 rocketGroup.remove(rocketGroup.children[0]);
             }
 
-            const matBody = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 0.4, roughness: 0.2 });
-            const matDark = new THREE.MeshStandardMaterial({ color: 0x111827 });
+            const matBody = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.5, roughness: 0.2 });
+            const matTrim = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.4 });
+            const matDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
             
-            // Core Body
-            const body = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 14, 32), matBody);
-            body.position.y = 7;
-            rocketGroup.add(body);
+            // Core Tank
+            const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 10, 32), matBody);
+            tank.position.y = 5;
+            tank.castShadow = true;
+            rocketGroup.add(tank);
 
-            // Nose
-            const nose = new THREE.Mesh(new THREE.ConeGeometry(1.5, 4, 32), matBody);
-            nose.position.y = 16;
+            // Interstage
+            const interstage = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 1, 32), matTrim);
+            interstage.position.y = 10.5;
+            rocketGroup.add(interstage);
+
+            // Upper Stage
+            const upperStage = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 3.5, 32), matBody);
+            upperStage.position.y = 12.75;
+            rocketGroup.add(upperStage);
+
+            // Nose Cone
+            const nose = new THREE.Mesh(new THREE.ConeGeometry(1.2, 3.5, 32), matBody);
+            nose.position.y = 16.25;
             rocketGroup.add(nose);
 
             // Engine nozzle representation
-            const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.2, 1, 16), matDark);
-            engine.position.y = 0.5;
+            const engine = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 1.0, 1.2, 16), matDark);
+            engine.position.y = 0.6;
             rocketGroup.add(engine);
 
             // Flame Sprite
-            const flameGeo = new THREE.ConeGeometry(1.0, 3, 16);
+            const flameGeo = new THREE.ConeGeometry(0.9, 3.5, 16);
             flameGeo.translate(0, -2, 0);
             const flameMat = new THREE.MeshBasicMaterial({ color: ENGINES[activeEngine].smokeColor, transparent: true, opacity: 0 });
             const flame = new THREE.Mesh(flameGeo, flameMat);
@@ -529,9 +549,9 @@
             document.getElementById('launch-btn').textContent = "IGNITE";
             document.getElementById('pause-btn').textContent = "PAUSE";
             
-            rocketGroup.rotation.set(0,0,0);
-            rocketGroup.position.set(0,0,0);
-            platformGroup.position.set(0,0,0);
+            rocketGroup.rotation.set(0, 0, 0);
+            rocketGroup.position.set(0, 0, 0);
+            platformGroup.position.set(0, 0, 0);
 
             uiAlt.textContent = "0.0 m";
             uiVel.textContent = "0.0 m/s";
@@ -565,7 +585,7 @@
         function updateTrace(newPos) {
             if(!showTrace) return;
             tracePoints.push(newPos.clone());
-            if(tracePoints.length > 200) tracePoints.shift();
+            if(tracePoints.length > 300) tracePoints.shift();
 
             if(tracePoints.length < 2) return;
 
@@ -574,8 +594,8 @@
                 traceLine.geometry.dispose();
             }
 
-            const geom = new THREE.BufferGeometry().setFromPoints(tracePoints);
-            const mat = new THREE.LineBasicMaterial({ color: 0x58a6ff });
+            constgeom = new THREE.BufferGeometry().setFromPoints(tracePoints);
+            const mat = new THREE.LineBasicMaterial({ color: 0x58a6ff, linewidth: 2 });
             traceLine = new THREE.Line(geom, mat);
             scene.add(traceLine);
         }
@@ -583,7 +603,7 @@
         // --- EVENT LISTENERS ---
         document.querySelectorAll('#model-list .selector-card').forEach(card => {
             card.addEventListener('click', () => {
-                document.querySelectorAll('#model-list .selector-card').forEach(c=>c.classList.remove('active'));
+                document.querySelectorAll('#model-list .selector-card').forEach(c => c.classList.remove('active'));
                 card.classList.add('active');
                 activeModel = card.getAttribute('data-model');
                 rebuildRocket();
@@ -592,8 +612,8 @@
         });
 
         document.querySelectorAll('#engine-list .selector-card').forEach(card => {
-            card.addEventListener('click' , () => {
-                document.querySelectorAll('#engine-list .selector-card').forEach(c=>c.classList.remove('active'));
+            card.addEventListener('click', () => {
+                document.querySelectorAll('#engine-list .selector-card').forEach(c => c.classList.remove('active'));
                 card.classList.add('active');
                 activeEngine = card.getAttribute('data-engine');
                 rebuildRocket();
@@ -632,7 +652,6 @@
 
         document.getElementById('restart-btn').addEventListener('click', resetRocketState);
 
-        // Toggles
         document.getElementById('toggle-trace').addEventListener('click', (e) => {
             showTrace = !showTrace;
             e.target.classList.toggle('active', showTrace);
@@ -657,15 +676,13 @@
             requestAnimationFrame(animate);
             const delta = Math.min(clock.getDelta(), 0.1);
 
-            if(isLaunched && !isPaused && altitude < 100000) {
+            if(isLaunched && !isPaused && altitude < 50000) {
                 flightTime += delta;
                 
-                // Telemetry Clock
                 const mins = Math.floor(flightTime / 60).toString().padStart(2, '0');
                 const secs = Math.floor(flightTime % 60).toString().padStart(2, '0');
                 document.getElementById('sim-time').textContent = `TIME: 00:${mins}:${secs}`;
 
-                // Physics
                 const spec = ROCKETS[activeModel];
                 const eng = ENGINES[activeEngine];
                 const netAcc = (spec.baseTwr * eng.twrMultiplier * 9.81) - 3.8;
@@ -673,40 +690,35 @@
                 velocity += netAcc * delta;
                 altitude += velocity * delta;
 
-                // Pitch over gravity turn
                 if(velocity > 15 && pitch < 0.6) {
                     pitch += delta * 0.08;
                     rocketGroup.rotation.z = -pitch;
                 }
 
-                // Movement math
                 const angle = pitch;
                 const vx = Math.sin(angle) * altitude;
                 const vy = Math.cos(angle) * altitude;
 
-                rocketGroup.position.set(vx * 0.1, altitude * 0.1, 0);
+                rocketGroup.position.set(vx * 0.08, altitude * 0.08, 0);
 
                 if(!cameraLock && altitude < 600) {
-                    platformGroup.position.y = -altitude * 0.1;
+                    platformGroup.position.y = -altitude * 0.08;
                 }
 
                 document.getElementById('ui-alt').textContent = altitude.toFixed(1) + " m";
                 document.getElementById('ui-vel').textContent = velocity.toFixed(1) + " m/s";
 
-                // Flame
                 const flame = rocketGroup.getObjectByName('flame');
                 if(flame) {
-                    flame.material.opacity = 0.8 + Math.random() * 0.2;
-                    flame.scale.y = 1 + Math.random() * 0.3 * eng.scale;
+                    flame.material.opacity = 0.85 + Math.random() * 0.15;
+                    flame.scale.y = 1 + Math.random() * 0.4 * eng.scale;
                 }
 
-                // Audio update
                 if(audioOsc) {
-                    const freq = 30 + Math.min(velocity * 2, 80);
+                    const freq = 35 + Math.min(velocity * 1.5, 90);
                     audioOsc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.1);
                 }
 
-                // Trace
                 updateTrace(rocketGroup.position);
             }
 
@@ -715,9 +727,10 @@
         }
 
         window.addEventListener('resize', () => {
-            camera.aspect = canvas.clientWidth / canvas.clientHeight;
+            const container = document.getElementById('viewport-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
             camera.updateProjectionMatrix();
-            renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+            renderer.setSize(container.clientWidth, container.clientHeight);
         });
 
         rebuildRocket();
