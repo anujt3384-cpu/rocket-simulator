@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pro Aerospace Simulator v7.0</title>
+    <title>Pro Aerospace Simulator v7.5</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     
@@ -293,7 +293,7 @@
 <body>
 
     <header>
-        <div>PRO AEROSPACE SIMULATOR v7.0</div>
+        <div>PRO AEROSPACE SIMULATOR v7.5</div>
         <div id="mission-status" style="color: #a371f7;">STATUS: PRE-LAUNCH PAD</div>
         <div id="sim-time">TIME: 00:00:00</div>
     </header>
@@ -381,7 +381,6 @@
                 <span>Engine Audio Simulation</span>
                 <div class="toggle-switch active" id="toggle-audio"></div>
             </div>
-            <div class="toggle-switch active" id="toggle-engine-power" style="display:none;"></div>
             <div class="toggle-container">
                 <span>Engines Active</span>
                 <div class="toggle-switch active" id="toggle-engine-switch"></div>
@@ -575,7 +574,7 @@
                 boosterL.position.set(-1.6, 5, 0);
                 rocketGroup.add(boosterL);
 
-                const boosterR = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 16), matOrange);
+                const boosterR = new THRE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 16), matOrange);
                 boosterR.position.set(1.6, 5, 0);
                 rocketGroup.add(boosterR);
 
@@ -616,12 +615,10 @@
             nozzleGroup.position.y = 0.2;
 
             if (engineConfig.nozzles === 1) {
-                // Single large nozzle
                 const singleNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.7, 1.2, 24), matDark);
                 singleNozzle.position.y = -0.6;
                 nozzleGroup.add(singleNozzle);
             } else {
-                // Cluster layout (multi-engine)
                 const clusterRadius = 0.45;
                 for (let i = 0; i < 9; i++) {
                     const angle = (i / 9) * Math.PI * 2;
@@ -803,11 +800,6 @@
             updateTelemetry();
         });
 
-        document.getElementById('toggle-cam').addEventListener('click', (e) => {
-            cameraLock = !cameraLock;
-            e.target.classList.toggle('active', cameraLock);
-        });
-
         const clock = new THREE.Clock();
 
         function animate() {
@@ -840,10 +832,6 @@
                 rocketGroup.position.set(vx * 0.08, altitude * 0.08, 0);
                 controls.target.set(vx * 0.04, Math.min(100, 5 + altitude * 0.04), 0);
 
-                if(!cameraLock && altitude < 600) {
-                    platformGroup.position.y = -altitude * 0.08;
-                }
-
                 document.getElementById('ui-alt').textContent = altitude.toFixed(1) + " m";
                 document.getElementById('ui-vel').textContent = velocity.toFixed(1) + " m/s";
 
@@ -860,7 +848,6 @@
 
                 updateTrace(rocketGroup.position);
             } else if (isLaunched && !enginesActive && altitude > 0) {
-                // Freefall physics when engines are cut off
                 altitude = Math.max(0, altitude - 40 * delta);
                 document.getElementById('ui-alt').textContent = altitude.toFixed(1) + " m";
                 document.getElementById('ui-vel').textContent = Math.max(0, velocity - 9.8 * delta).toFixed(1) + " m/s";
