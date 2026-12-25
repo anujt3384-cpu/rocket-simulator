@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CAD 3D Rocket Simulator — Pro Edition</title>
+    <title>CAD 3D Rocket Simulator — TVC Edition</title>
     <style>
         * {
             margin: 0;
@@ -282,7 +282,7 @@
         <header class="interactive">
             <div class="brand">
                 <h1>CAD 3D Simulator</h1>
-                <p>Telemetry & Propulsion Inspector</p>
+                <p>TVC & Telemetry Inspector</p>
             </div>
             <div class="telemetry-grid">
                 <div class="telemetry-item">
@@ -386,6 +386,27 @@
                     </div>
                     <input type="range" id="cluster-input" min="1" max="33" step="1" value="1">
                 </div>
+
+                <!-- NEW: TVC Gimbal Controls -->
+                <div class="slider-group" style="margin-top: 10px; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 10px;">
+                    <div class="section-title" style="font-size: 0.65rem; margin-bottom: 6px; color: #9ca3af;">Thrust Vector Control (TVC)</div>
+
+                    <div class="slider-group">
+                        <div class="slider-header">
+                            <span>Gimbal Pitch</span>
+                            <span id="pitch-val">0°</span>
+                        </div>
+                        <input type="range" id="pitch-input" min="-15" max="15" step="0.5" value="0">
+                    </div>
+
+                    <div class="slider-group" style="margin-top: 6px;">
+                        <div class="slider-header">
+                            <span>Gimbal Yaw</span>
+                            <span id="yaw-val">0°</span>
+                        </div>
+                        <input type="range" id="yaw-input" min="-15" max="15" step="0.5" value="0">
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -405,6 +426,8 @@
             chamberPressure: 100,
             expansionRatio: 40,
             clusterCount: 1,
+            gimbalPitch: 0, // In degrees
+            gimbalYaw: 0,   // In degrees
             selectedRocket: 'lvm3',
             rocketMeshes: []
         };
@@ -416,6 +439,8 @@
         const pressureInput = document.getElementById('pressure-input');
         const expansionInput = document.getElementById('expansion-input');
         const clusterInput = document.getElementById('cluster-input');
+        const pitchInput = document.getElementById('pitch-input');
+        const yawInput = document.getElementById('yaw-input');
 
         const thrustDisplay = document.getElementById('telemetry-thrust');
         const ispDisplay = document.getElementById('telemetry-isp');
@@ -540,11 +565,15 @@
         const rocketGroup = new THREE.Group();
         scene.add(rocketGroup);
 
+        // Keep a reference to engines group for TVC gimbal animation
+        let enginesGroup = null;
+
         function buildRocket() {
             while(rocketGroup.children.length > 0) {
                 rocketGroup.remove(rocketGroup.children[0]);
             }
             state.rocketMeshes = [];
+            enginesGroup = null;
 
             const specs = getRocketSpecs(state.selectedRocket);
             updateClusterUI(specs.defaultCluster);
@@ -556,298 +585,4 @@
                     stage.radiusTop,
                     stage.radiusBottom,
                     stage.height,
-                    32
-                );
-
-                geo.translate(0, currentY + stage.height / 2, 0);
-                const mesh = new THREE.Mesh(geo, stage.material);
-                mesh.castShadow = true;
-                mesh.receiveShadow = true;
-                mesh.name = stage.name;
-
-                rocketGroup.add(mesh);
-                state.rocketMeshes.push(mesh);
-
-                currentY += stage.height;
-            });
-
-            // Payload / Fairing
-            const fairingGeo = new THREE.ConeGeometry(specs.fairingRadius, specs.fairingHeight, 32);
-            fairingGeo.translate(0, currentY + specs.fairingHeight / 2, 0);
-            const fairing = new THREE.Mesh(fairingGeo, materials.whiteCAD);
-            fairing.castShadow = true;
-            fairing.name = 'fairing';
-            rocketGroup.add(fairing);
-            state.rocketMeshes.push(fairing);
-
-            // Engine Bay
-            const engineGroup = new THREE.Group();
-            engineGroup.position.set(0, -specs.height / 2, 0);
-            engineGroup.name = 'engines';
-
-            const baseEngine = createEngineAssembly(specs.engineScale);
-            engineGroup.add(baseEngine);
-
-            // Engine Clustering Logic
-            const count = state.clusterCount;
-            if (count > 1) {
-                const offsets = getClusterOffsets(count, specs.fairingRadius * 0.6);
-                for(let i=0; i<offsets.length - 1; i++) {
-                    const eng = createEngineAssembly(specs.engineScale * 0.7);
-                    eng.position.set(offsets[i].x, 0, offsets[i].z);
-                    engineGroup.add(eng);
-                }
-            }
-
-            rocketGroup.add(engineGroup);
-            state.rocketMeshes.push(engineGroup);
-
-            applyViewMode();
-        }
-
-        function getRocketSpecs(rocketId) {
-            switch(rocketId) {
-                case 'lvm3':
-                    return {
-                        height: 8,
-                        fairingRadius: 1.2,
-                        fairingHeight: 3,
-                        engineScale: 1.2,
-                        defaultCluster: 2,
-                        stages: [
-                            { name: 'booster', radiusTop: 1.5, radiusBottom: 1.5, height: 4, material: materials.orangeFoam },
-                            { name: 'core', radiusTop: 1.2, radiusBottom: 1.2, height: 4, material: materials.darkCarbon }
-                        ]
-                    };
-                case 'falcon9':
-                    return {
-                        height: 10,
-                        fairingRadius: 0.9,
-                        fairingHeight: 3.5,
-                        engineScale: 0.8,
-                        defaultCluster: 9,
-                        stages: [
-                            { name: 'stage1', radiusTop: 0.9, radiusBottom: 0.9, height: 6, material: materials.brushedMetal },
-                            { name: 'interstage', radiusTop: 0.9, radiusBottom: 0.9, height: 1, material: materials.darkCarbon },
-                            { name: 'stage2', radiusTop: 0.9, radiusBottom: 0.9, height: 3, material: materials.brushedMetal }
-                        ]
-                    };
-                case 'sls':
-                    return {
-                        height: 12,
-                        fairingRadius: 1.5,
-                        fairingHeight: 4,
-                        engineScale: 1.4,
-                        defaultCluster: 4,
-                        stages: [
-                            { name: 'coreStage', radiusTop: 1.4, radiusBottom: 1.4, height: 8, material: materials.orangeFoam }
-                        ]
-                    };
-                case 'starship':
-                    return {
-                        height: 11,
-                        fairingRadius: 1.1,
-                        fairingHeight: 4,
-                        engineScale: 1.5,
-                        defaultCluster: 6,
-                        stages: [
-                            { name: 'booster', radiusTop: 1.1, radiusBottom: 1.1, height: 6, material: materials.brushedMetal },
-                            { name: 'ship', radiusTop: 1.1, radiusBottom: 1.1, height: 5, material: materials.whiteCAD }
-                        ]
-                    };
-            }
-        }
-
-        function createEngineAssembly(scale) {
-            const group = new THREE.Group();
-
-            const throatGeo = new THREE.CylinderGeometry(0.2 * scale, 0.15 * scale, 0.4 * scale, 16);
-            throatGeo.translate(0, -0.2 * scale, 0);
-            const throat = new THREE.Mesh(throatGeo, materials.nozzle);
-            group.add(throat);
-
-            const bellGeo = new THREE.CylinderGeometry(0.15 * scale, 0.5 * scale, 1 * scale, 32, 1, true);
-            bellGeo.translate(0, -0.9 * scale, 0);
-            const pos = bellGeo.attributes.position;
-            const norm = bellGeo.attributes.normal;
-            for(let i=0; i<norm.count; i++) norm.setY(i, -norm.getY(i));
-            
-            const bell = new THREE.Mesh(bellGeo, materials.nozzle);
-            bell.material.side = THREE.BackSide;
-            group.add(bell);
-
-            return group;
-        }
-
-        function getClusterOffsets(count, radius) {
-            const offsets = [];
-            for (let i = 0; i < count; i++) {
-                const angle = (i / count) * Math.PI * 2;
-                offsets.push({
-                    x: Math.cos(angle) * radius,
-                    z: Math.sin(angle) * radius
-                });
-            }
-            return offsets;
-        }
-
-        function updateClusterUI(val) {
-            state.clusterCount = val;
-            clusterInput.value = val;
-            document.getElementById('cluster-val').textContent = val;
-        }
-
-        // --- UI Interactions ---
-
-        document.getElementById('rocket-select').addEventListener('change', (e) => {
-            state.selectedRocket = e.target.value;
-            buildRocket();
-            calculateTelemetry();
-        });
-
-        function setViewMode(mode) {
-            state.viewMode = mode;
-            document.querySelectorAll('.btn-group button').forEach(btn => {
-                btn.classList.remove('active');
-                if(btn.textContent.toLowerCase().includes(mode.replace('pbr','PBR').replace('shaded','Shade').replace('wireframe','Wire'))) {
-                    btn.classList.add('active');
-                }
-            });
-            applyViewMode();
-        }
-
-        function applyViewMode() {
-            state.rocketMeshes.forEach(mesh => {
-                if (mesh.isGroup) {
-                    mesh.traverse(child => {
-                        if (child.isMesh) applyMaterialToMesh(child);
-                    });
-                } else {
-                    applyMaterialToMesh(mesh);
-                }
-            });
-        }
-
-        function applyMaterialToMesh(mesh) {
-            if (state.viewMode === 'wireframe') {
-                mesh.material = materials.wireframe;
-            } else if (state.viewMode === 'shaded') {
-                mesh.material = new THREE.MeshStandardMaterial({
-                    color: 0x64748b,
-                    roughness: 0.8,
-                    metalness: 0.2
-                });
-            } else {
-                // Keep original material during PBR
-                if (mesh.name === 'fairing') mesh.material = materials.whiteCAD;
-                else if (mesh.name.includes('interstage')) mesh.material = materials.darkCarbon;
-                else if (mesh.name.includes('stage')) mesh.material = materials.brushedMetal;
-                else if (mesh.name === 'booster') mesh.material = materials.orangeFoam;
-            }
-        }
-
-        function toggleGrid() {
-            state.gridVisible = !state.gridVisible;
-            gridHelper.visible = state.gridVisible;
-        }
-
-        function resetCamera() {
-            camera.position.set(0, 5, 20);
-            controls.target.set(0, 0, 0);
-        }
-
-        function setCameraFocus(target) {
-            state.cameraFocus = target;
-            if (target === 'engine') {
-                camera.position.set(0, -6, 8);
-                controls.target.set(0, -6, 0);
-            } else if (target === 'fairing') {
-                camera.position.set(0, 6, 8);
-                controls.target.set(0, 4, 0);
-            } else {
-                resetCamera();
-            }
-        }
-
-        explodeSlider.addEventListener('input', (e) => {
-            state.explodedView = parseFloat(e.target.value);
-            document.getElementById('explode-val').textContent = Math.round(state.explodedView * 100) + '%';
-            updateExplosion();
-        });
-
-        function updateExplosion() {
-            const factor = state.explodedView;
-            rocketGroup.traverse(child => {
-                if (child.name === 'fairing') child.position.y = factor * 5;
-                if (child.name === 'stage2') child.position.y = factor * 3;
-                if (child.name === 'interstage') child.position.y = factor * 1.5;
-                if (child.name === 'stage1') child.position.y = -factor * 3;
-                if (child.name === 'booster') child.position.y = -factor * 3;
-                if (child.name === 'engines') child.position.y = -6 - (factor * 5);
-            });
-        }
-
-        throttleInput.addEventListener('input', (e) => {
-            state.throttle = e.target.value / 100;
-            document.getElementById('throttle-val').textContent = e.target.value + '%';
-            calculateTelemetry();
-        });
-
-        pressureInput.addEventListener('input', (e) => {
-            state.chamberPressure = parseInt(e.target.value);
-            document.getElementById('pressure-val').textContent = state.chamberPressure + ' bar';
-            calculateTelemetry();
-        });
-
-        expansionInput.addEventListener('input', (e) => {
-            state.expansionRatio = parseInt(e.target.value);
-            document.getElementById('expansion-val').textContent = state.expansionRatio + ':1';
-            calculateTelemetry();
-        });
-
-        clusterInput.addEventListener('input', (e) => {
-            state.clusterCount = parseInt(e.target.value);
-            document.getElementById('cluster-val').textContent = state.clusterCount;
-            buildRocket();
-            calculateTelemetry();
-        });
-
-        function calculateTelemetry() {
-            const baseThrustPerEngine = 1800;
-            const totalThrust = baseThrustPerEngine * state.clusterCount * state.throttle * (state.chamberPressure / 100);
-            
-            const baseIsp = 310;
-            const vacuumIsp = 350;
-            const isp = baseIsp + (vacuumIsp - baseIsp) * (state.expansionRatio / 80);
-            
-            const massFlow = totalThrust / (isp * 9.81);
-            const dryMass = 30000;
-            const wetMass = 550000;
-            const currentMass = dryMass + (wetMass - dryMass) * state.throttle;
-            const twr = totalThrust / (currentMass * 0.00981);
-
-            thrustDisplay.textContent = totalThrust.toFixed(1);
-            ispDisplay.textContent = Math.round(isp);
-            massFlowDisplay.textContent = massFlow.toFixed(1);
-            twrDisplay.textContent = twr.toFixed(2);
-        }
-
-        function animate() {
-            requestAnimationFrame(animate);
-            controls.update();
-            renderer.render(scene, camera);
-        }
-
-        window.addEventListener('resize', () => {
-            camera.aspect = window.innerWidth / window.innerHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(window.innerWidth, window.innerHeight);
-        });
-
-        buildRocket();
-        calculateTelemetry();
-        animate();
-
-    </script>
-</body>
-</html>
+                                    
