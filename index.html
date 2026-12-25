@@ -22,21 +22,22 @@
         }
 
         #webgl-container {
-            position: absolute;
+            position: fixed;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
+            width: 100vw;
+            height: 100vh;
             z-index: 1;
+            pointer-events: auto;
         }
 
         #ui-layer {
-            position: absolute;
+            position: fixed;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 2;
+            width: 100vw;
+            height: 100vh;
+            z-index: 10;
             pointer-events: none;
             display: flex;
             flex-direction: column;
@@ -48,7 +49,6 @@
             pointer-events: auto;
         }
 
-        /* Header / Telemetry Bar */
         header {
             display: flex;
             justify-content: space-between;
@@ -106,177 +106,22 @@
             color: #3b82f6;
         }
 
-        /* Controls Panel */
-        .control-panel {
-            display: flex;
-            flex-direction: column;
-            gap: 20px;
-            width: 340px;
-            background: rgba(17, 21, 28, 0.85);
-            backdrop-filter: blur(12px);
-            border: 1px solid rgba(255, 255, 255, 0.1);
-            border-radius: 4px;
-            padding: 20px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-            max-height: calc(100vh - 160px);
-            overflow-y: auto;
-        }
+        const state = {
 
-        .control-section {
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-            padding-bottom: 16px;
-        }
-
-        .control-section:last-child {
-            border-bottom: none;
-            padding-bottom: 0;
-        }
-
-        .section-title {
-            font-size: 0.75rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.1em;
-            color: #60a5fa;
-        }
-
-        /* Selectors */
-        select {
-            background-color: #1a202c;
-            color: #f3f4f6;
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            padding: 12px;
-            border-radius: 4px;
-            font-size: 0.9rem;
-            outline: none;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-
-        select:hover {
-            border-color: #60a5fa;
-        }
-
-        select:focus {
-            border-color: #3b82f6;
-            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.3);
-        }
-
-        /* Buttons */
-        .btn-group {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-        }
-
-        button {
-            background-color: #1a202c;
-            color: #d1d5db;
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 10px 14px;
-            border-radius: 4px;
-            font-size: 0.8rem;
-            font-weight: 600;
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            cursor: pointer;
-            transition: all 0.2s;
-            flex: 1;
-            min-width: 90px;
-        }
-
-        button:hover {
-            background-color: #262c3a;
-            border-color: #60a5fa;
-            color: #ffffff;
-        }
-
-        button.active {
-            background-color: #3b82f6;
-            color: #ffffff;
-            border-color: #3b82f6;
-            box-shadow: 0 0 10px rgba(59, 130, 246, 0.4);
-        }
-
-        /* Sliders */
-        .slider-group {
-            display: flex;
-            flex-direction: column;
-            gap: 6px;
-        }
-
-        .slider-header {
-            display: flex;
-            justify-content: space-between;
-            font-size: 0.85rem;
-            color: #9ca3af;
-        }
-
-        .slider-header span:last-child {
-            font-family: monospace;
-            color: #60a5fa;
-            font-weight: 700;
-        }
-
-        input[type="range"] {
-            -webkit-appearance: none;
-            width: 100%;
-            height: 6px;
-            background: rgba(255, 255, 255, 0.1);
-            border-radius: 3px;
-            outline: none;
-        }
-
-        input[type="range"]::-webkit-slider-thumb {
-            -webkit-appearance: none;
-            width: 18px;
-            height: 18px;
-            border-radius: 50%;
-            background: #3b82f6;
-            border: 2px solid #ffffff;
-            cursor: pointer;
-            transition: transform 0.1s, box-shadow 0.1s;
-        }
-
-        input[type="range"]::-webkit-slider-thumb:hover {
-            transform: scale(1.2);
-            box-shadow: 0 0 8px rgba(59, 130, 246, 0.6);
-        }
-
-        /* Scrollbar */
-        .control-panel::-webkit-scrollbar {
-            width: 5px;
-        }
-
-        .control-panel::-webkit-scrollbar-thumb {
-            background: rgba(255, 255, 255, 0.2);
-            border-radius: 3px;
-        }
-
-        @media (max-width: 768px) {
-            header {
-                flex-direction: column;
-                gap: 12px;
-                padding: 12px;
-            }
-            .telemetry-grid {
-                width: 100%;
-                justify-content: space-around;
-                gap: 12px;
-            }
-            .control-panel {
-                width: 100%;
-                max-height: 45vh;
-            }
-        }
-    </style>
-</head>
-<body>
-
-    <div id="webgl-container"></div>
+            viewMode: 'pbr',
+            gridVisible: true,
+            cameraFocus: 'full',
+            explodedView: 0,
+            throttle: 1.0,
+            chamberPressure: 100,
+            expansionRatio: 40,
+            clusterCount: 1,
+            gimbalPitch: 0,
+            gimbalYaw: 0,
+            selectedRocket: 'lvm3',
+            rocketMeshes: []
+        };
+     <div id="webgl-container"></div>
 
     <div id="ui-layer">
         <header class="interactive">
@@ -305,7 +150,6 @@
         </header>
 
         <div class="control-panel interactive">
-            <!-- Rocket Selector -->
             <div class="control-section">
                 <span class="section-title">Vehicle Select</span>
                 <select id="rocket-select">
@@ -316,7 +160,6 @@
                 </select>
             </div>
 
-            <!-- Viewport Modes -->
             <div class="control-section">
                 <span class="section-title">Viewport Render Mode</span>
                 <div class="btn-group">
@@ -330,7 +173,6 @@
                 </div>
             </div>
 
-            <!-- Camera Presets -->
             <div class="control-section">
                 <span class="section-title">Camera Focus</span>
                 <div class="btn-group">
@@ -340,7 +182,6 @@
                 </div>
             </div>
 
-            <!-- Exploded View -->
             <div class="control-section">
                 <div class="slider-group">
                     <div class="slider-header">
@@ -351,7 +192,6 @@
                 </div>
             </div>
 
-            <!-- Engine Diagnostics -->
             <div class="control-section">
                 <span class="section-title">Engine Diagnostics</span>
                 
@@ -387,7 +227,6 @@
                     <input type="range" id="cluster-input" min="1" max="33" step="1" value="1">
                 </div>
 
-                <!-- NEW: TVC Gimbal Controls -->
                 <div class="slider-group" style="margin-top: 10px; border-top: 1px dashed rgba(255,255,255,0.1); padding-top: 10px;">
                     <div class="section-title" style="font-size: 0.65rem; margin-bottom: 6px; color: #9ca3af;">Thrust Vector Control (TVC)</div>
 
@@ -411,28 +250,10 @@
         </div>
     </div>
 
-    <!-- Three.js and OrbitControls -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 
     <script>
-        // --- State Management ---
-        const state = {
-            viewMode: 'pbr',
-            gridVisible: true,
-            cameraFocus: 'full',
-            explodedView: 0,
-            throttle: 1.0,
-            chamberPressure: 100,
-            expansionRatio: 40,
-            clusterCount: 1,
-            gimbalPitch: 0, // In degrees
-            gimbalYaw: 0,   // In degrees
-            selectedRocket: 'lvm3',
-            rocketMeshes: []
-        };
-
-        // --- DOM Elements ---
         const container = document.getElementById('webgl-container');
         const explodeSlider = document.getElementById('explode-slider');
         const throttleInput = document.getElementById('throttle-input');
@@ -447,7 +268,6 @@
         const massFlowDisplay = document.getElementById('telemetry-massflow');
         const twrDisplay = document.getElementById('telemetry-twr');
 
-        // --- Scene Setup ---
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x0b0d10);
         scene.fog = new THREE.FogExp2(0x0b0d10, 0.015);
@@ -462,6 +282,7 @@
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.0;
+        container.innerHTML = '';
         container.appendChild(renderer.domElement);
 
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
@@ -469,8 +290,7 @@
         controls.dampingFactor = 0.05;
         controls.maxPolarAngle = Math.PI / 2 + 0.1;
 
-        // --- Lighting ---
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
         scene.add(ambientLight);
 
         const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
@@ -481,16 +301,14 @@
         dirLight.shadow.bias = -0.0001;
         scene.add(dirLight);
 
-        const dirLight2 = new THREE.DirectionalLight(0x60a5fa, 0.5);
+        const dirLight2 = new THREE.DirectionalLight(0x60a5fa, 0.6);
         dirLight2.position.set(-15, 10, -10);
         scene.add(dirLight2);
 
-        // --- CAD Grid Helper ---
         const gridHelper = new THREE.GridHelper(60, 60, 0x3b82f6, 0x1f2937);
         gridHelper.position.y = -6;
         scene.add(gridHelper);
 
-        // --- Procedural CAD Textures ---
         function createBrushedMetalTexture() {
             const canvas = document.createElement('canvas');
             canvas.width = 512;
@@ -526,7 +344,6 @@
         const metalTex = createBrushedMetalTexture();
         const techGrid = createGridTexture();
 
-        // --- Materials ---
         const materials = {
             brushedMetal: new THREE.MeshStandardMaterial({
                 map: metalTex,
@@ -561,11 +378,9 @@
             })
         };
 
-        // --- Rocket Generator ---
         const rocketGroup = new THREE.Group();
         scene.add(rocketGroup);
 
-        // Keep a reference to engines group for TVC gimbal animation
         let enginesGroup = null;
 
         function buildRocket() {
@@ -580,7 +395,7 @@
 
             let currentY = -specs.height / 2;
 
-            specs.stages.forEach((stage, index) => {
+            specs.stages.forEach((stage) => {
                 const geo = new THREE.CylinderGeometry(
                     stage.radiusTop,
                     stage.radiusBottom,
@@ -600,7 +415,6 @@
                 currentY += stage.height;
             });
 
-            // Payload / Fairing
             const fairingGeo = new THREE.ConeGeometry(specs.fairingRadius, specs.fairingHeight, 32);
             fairingGeo.translate(0, currentY + specs.fairingHeight / 2, 0);
             const fairing = new THREE.Mesh(fairingGeo, materials.whiteCAD);
@@ -609,7 +423,6 @@
             rocketGroup.add(fairing);
             state.rocketMeshes.push(fairing);
 
-            // Engine Bay
             enginesGroup = new THREE.Group();
             enginesGroup.position.set(0, -specs.height / 2, 0);
             enginesGroup.name = 'engines';
@@ -617,7 +430,6 @@
             const baseEngine = createEngineAssembly(specs.engineScale);
             enginesGroup.add(baseEngine);
 
-            // Engine Clustering Logic
             const count = state.clusterCount;
             if (count > 1) {
                 const offsets = getClusterOffsets(count, specs.fairingRadius * 0.6);
@@ -631,9 +443,7 @@
             rocketGroup.add(enginesGroup);
             state.rocketMeshes.push(enginesGroup);
 
-            // Apply initial gimbal rotation
             updateGimbal();
-
             applyViewMode();
         }
 
@@ -729,7 +539,6 @@
             document.getElementById('cluster-val').textContent = val;
         }
 
-        // --- TVC Gimbal Logic ---
         pitchInput.addEventListener('input', (e) => {
             state.gimbalPitch = parseFloat(e.target.value);
             document.getElementById('pitch-val').textContent = state.gimbalPitch + '°';
@@ -744,17 +553,13 @@
 
         function updateGimbal() {
             if (enginesGroup) {
-                // Convert degrees to radians and apply to engines group rotation
                 const pitchRad = (state.gimbalPitch * Math.PI) / 180;
                 const yawRad = (state.gimbalYaw * Math.PI) / 180;
                 enginesGroup.rotation.set(-pitchRad, 0, yawRad);
             }
-            updateExplosion(); // Maintain exploded offsets during gimbaling
+            updateExplosion();
         }
-
-        // --- UI Interactions ---
-
-        document.getElementById('rocket-select').addEventListener('change', (e) => {
+          document.getElementById('rocket-select').addEventListener('change', (e) => {
             state.selectedRocket = e.target.value;
             buildRocket();
             calculateTelemetry();
@@ -793,7 +598,6 @@
                     metalness: 0.2
                 });
             } else {
-                // Keep original material during PBR
                 if (mesh.name === 'fairing') mesh.material = materials.whiteCAD;
                 else if (mesh.name.includes('interstage')) mesh.material = materials.darkCarbon;
                 else if (mesh.name.includes('stage')) mesh.material = materials.brushedMetal;
@@ -869,7 +673,6 @@
 
         function calculateTelemetry() {
             const baseThrustPerEngine = 1800;
-            // Slightly reduce effective thrust vector along vertical axis when gimbaling
             const gimbalPenalty = 1 - (Math.abs(state.gimbalPitch) + Math.abs(state.gimbalYaw)) / 90;
             const totalThrust = baseThrustPerEngine * state.clusterCount * state.throttle * (state.chamberPressure / 100) * Math.max(0.5, gimbalPenalty);
             
@@ -908,3 +711,4 @@
     </script>
 </body>
 </html>
+           
