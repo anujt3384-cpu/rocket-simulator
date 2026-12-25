@@ -93,6 +93,52 @@
         button.action-btn.reset:hover {
             background: #b91c1c;
         }
+        @media (max-width: 768px) {
+            body {
+                flex-direction: column;
+            }
+            #sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #1f2937;
+                padding: 12px;
+                flex-direction: row;
+                flex-wrap: wrap;
+                gap: 8px;
+                align-items: center;
+                flex-shrink: 0;
+            }
+            #sidebar h2 {
+                width: 100%;
+                margin-bottom: 4px;
+                font-size: 1rem;
+            }
+            .part {
+                flex: 1 1 auto;
+                margin-bottom: 0;
+                padding: 8px 10px;
+                font-size: 0.9rem;
+            }
+            #main {
+                min-height: 0;
+                min-width: 0;
+                flex: 1;
+            }
+            canvas {
+                width: 100%;
+                height: 100%;
+                min-height: 0;
+            }
+            #telemetry {
+                top: 10px;
+                left: 10px;
+                padding: 10px;
+                font-size: 0.8rem;
+            }
+            #controls {
+                bottom: 12px;
+            }
+        }
     </style>
 </head>
 <body>
@@ -121,19 +167,21 @@
         const canvas = document.getElementById('simCanvas');
         const ctx = canvas.getContext('2d');
 
-        function resizeCanvas() {
-            canvas.width = canvas.parentElement.clientWidth;
-            canvas.height = canvas.parentElement.clientHeight;
-        }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-
         let rocketParts = [];
         let launched = false;
         let altitude = 0;
         let velocity = 0;
         let fuel = 100;
         let rocketY = 0;
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            drawRocket();
+        }
+        window.addEventListener('resize', resizeCanvas);
+
+
 
         function addPart(name) {
             if (!launched) {
@@ -192,12 +240,13 @@
                 currentY -= 45;
             }
 
-            if (launched && fuel > 0) {
+            if (launched && fuel > 0 && rocketParts.length > 0) {
+                const flameY = baseY + 40;
                 ctx.fillStyle = '#f97316';
                 ctx.beginPath();
-                ctx.moveTo(centerX - 15, baseY + 40 * rocketParts.length);
-                ctx.lineTo(centerX + 15, baseY + 40 * rocketParts.length);
-                ctx.lineTo(centerX, baseY + 40 * rocketParts.length + 30 + Math.random() * 20);
+                ctx.moveTo(centerX - 15, flameY);
+                ctx.lineTo(centerX + 15, flameY);
+                ctx.lineTo(centerX, flameY + 30 + Math.random() * 20);
                 ctx.fill();
             }
         }
@@ -208,107 +257,10 @@
             requestAnimationFrame(loop);
         }
 
+        // Initial sizing and startup draw
+        resizeCanvas();
         loop();
     </script>
 </body>
 </html>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rocket Simulator Web App</title>
-    <style>
-        body {
-            font-family: Arial, sans-serif;
-            margin: 0;
-            padding: 20px;
-            background-color: #1a1a1a;
-            color: #ffffff;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-        h1 { margin-bottom: 10px; }
-        .container {
-            display: flex;
-            gap: 20px;
-            width: 100%;
-            max-width: 1200px;
-        }
-        .palette, .telemetry {
-            background: #2a2a2a;
-            padding: 15px;
-            border-radius: 8px;
-            flex: 1;
-        }
-        .stage {
-            background: #000000;
-            border: 2px solid #444;
-            border-radius: 8px;
-            flex: 2;
-            height: 500px;
-            position: relative;
-            overflow: hidden;
-        }
-        button {
-            background: #ff4757;
-            color: white;
-            border: none;
-            padding: 10px 15px;
-            border-radius: 4px;
-            cursor: pointer;
-            margin-top: 10px;
-        }
-        button:hover { background: #ff6b81; }
-    </style>
-</head>
-<body>
-    <h1>Rocket Simulator Web App</h1>
-    <div class="container">
-        <div class="palette">
-            <h3>Parts Palette</h3>
-            <p>Drag parts to assemble your rocket.</p>
-            <button onclick="addPart('Command Pod')">Add Command Pod</button><br>
-            <button onclick="addPart('Fuel Tank')">Add Fuel Tank</button><br>
-            <button onclick="addPart('Engine')">Add Engine</button>
-        </div>
-        <div class="stage" id="stage">
-            <!-- Canvas / Stage Area -->
-        </div>
-        <div class="telemetry">
-            <h3>Telemetry Panel</h3>
-            <p id="status">Status: Ready</p>
-            <p id="altitude">Altitude: 0 m</p>
-            <p id="velocity">Velocity: 0 m/s</p>
-            <button onclick="startSimulation()">Launch</button>
-        </div>
-    </div>
-    <script>
-        let parts = [];
-        function addPart(name) {
-            parts.push(name);
-            document.getElementById('status').innerText = 'Status: Assembled (' + parts.join(', ') + ')';
-        }
-        function startSimulation() {
-            if(parts.length === 0) {
-                alert('Please add some parts first!');
-                return;
-            }
-            document.getElementById('status').innerText = 'Status: Launched!';
-            let alt = 0;
-            let vel = 0;
-            let interval = setInterval(() => {
-                alt += vel;
-                vel += 5;
-                document.getElementById('altitude').innerText = 'Altitude: ' + alt.toFixed(1) + ' m';
-                document.getElementById('velocity').innerText = 'Velocity: ' + vel.toFixed(1) + ' m/s';
-                if(alt > 10000) {
-                    clearInterval(interval);
-                    document.getElementById('status').innerText = 'Status: Orbit Achieved';
-                }
-            }, 100);
-        }
-    </script>
-</body>
-</html>
+
