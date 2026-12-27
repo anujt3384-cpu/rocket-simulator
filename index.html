@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pro Aerospace Simulator v8.5</title>
+    <title>Pro Aerospace Simulator v9.0 - Photorealistic</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     
@@ -17,7 +17,7 @@
         }
 
         body {
-            background-color: #05070a;
+            background-color: #030406;
             color: #e6edf3;
             font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
             overflow: hidden;
@@ -28,8 +28,8 @@
         }
 
         header {
-            background: rgba(13, 17, 23, 0.95);
-            backdrop-filter: blur(10px);
+            background: rgba(10, 13, 19, 0.95);
+            backdrop-filter: blur(12px);
             border-bottom: 1px solid #30363d;
             display: flex;
             align-items: center;
@@ -51,7 +51,7 @@
             overflow: hidden;
             position: relative;
             min-height: 0;
-            transition: all 0.3s ease;
+            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         #assembler {
@@ -65,17 +65,17 @@
             overflow-y: auto;
             flex-shrink: 0;
             z-index: 10;
-            transition: width 0.3s ease, opacity 0.3s ease;
+            transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
         }
 
         #viewport-container {
             flex: 1;
             position: relative;
-            background: radial-gradient(circle at center, #0d1622 0%, #05070a 100%);
+            background: radial-gradient(circle at 30% 20%, #152238 0%, #080d14 45%, #030406 100%);
             overflow: hidden;
             min-width: 0;
             min-height: 0;
-            transition: flex 0.3s ease;
+            transition: flex 0.35s cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         canvas {
@@ -96,7 +96,7 @@
             overflow-y: auto;
             flex-shrink: 0;
             z-index: 10;
-            transition: width 0.3s ease, opacity 0.3s ease;
+            transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
         }
 
         #main-container.fullscreen #assembler {
@@ -329,7 +329,7 @@
 <body>
 
     <header>
-        <div>PRO AEROSPACE SIMULATOR v8.5</div>
+        <div>PRO AEROSPACE SIMULATOR v9.0</div>
         <div id="mission-status" style="color: #a371f7;">STATUS: PRE-LAUNCH PAD</div>
         <div id="sim-time">TIME: 00:00:00</div>
     </header>
@@ -451,44 +451,66 @@
         const mainContainer = document.getElementById('main-container');
 
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x05070a);
-        scene.fog = new THREE.FogExp2(0x05070a, 0.012);
+        scene.background = new THREE.Color(0x030406);
+        scene.fog = new THREE.FogExp2(0x05080f, 0.008);
 
-        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-        camera.position.set(20, 10, 30);
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 2000);
+        camera.position.set(25, 12, 40);
 
-        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false });
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
         renderer.setSize(container.clientWidth, container.clientHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.05;
         controls.minDistance = 5;
-        controls.maxDistance = 100;
+        controls.maxDistance = 150;
         controls.target.set(0, 5, 0);
 
-        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        // Enhancing Lighting for Photorealistic Look
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
         scene.add(ambientLight);
 
-        const dirLight = new THREE.DirectionalLight(0xfffbeb, 2.2);
-        dirLight.position.set(20, 40, 30);
+        const dirLight = new THREE.DirectionalLight(0xfffdf4, 2.5);
+        dirLight.position.set(45, 60, 40);
         dirLight.castShadow = true;
+        dirLight.shadow.mapSize.width = 2048;
+        dirLight.shadow.mapSize.height = 2048;
+        dirLight.shadow.camera.near = 0.5;
+        dirLight.shadow.camera.far = 150;
+        dirLight.shadow.camera.left = -25;
+        dirLight.shadow.camera.right = 25;
+        dirLight.shadow.camera.top = 25;
+        dirLight.shadow.camera.bottom = -25;
+        dirLight.shadow.bias = -0.0005;
         scene.add(dirLight);
 
-        const fillLight = new THREE.DirectionalLight(0x38bdf8, 1.0);
-        fillLight.position.set(-20, 10, -20);
-        scene.add(fillLight);
+        const rimLight = new THREE.DirectionalLight(0x90c0ff, 0.8);
+        rimLight.position.set(-30, 20, -30);
+        scene.add(rimLight);
+
+        const groundLight = new THREE.DirectionalLight(0x223344, 0.5);
+        groundLight.position.set(0, -10, 0);
+        scene.add(groundLight);
 
         const platformGroup = new THREE.Group();
         scene.add(platformGroup);
 
         const padMesh = new THREE.Mesh(
-            new THREE.CylinderGeometry(14, 14, 0.5, 64),
-            new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7, metalness: 0.3 })
+            new THREE.CylinderGeometry(14, 16, 0.8, 64),
+            new THREE.MeshStandardMaterial({ color: 0x272a30, roughness: 0.8, metalness: 0.2 })
         );
-        padMesh.position.y = -0.25;
+        padMesh.position.y = -0.4;
+        padMesh.receiveShadow = true;
         platformGroup.add(padMesh);
+
+        // Add some grid lines on the launch pad for realism
+        const gridHelper = new THREE.GridHelper(28, 28, 0x444d56, 0x30363d);
+        gridHelper.position.y = 0.01;
+        platformGroup.add(gridHelper);
 
         const rocketGroup = new THREE.Group();
         rocketGroup.position.set(0, 0, 0);
@@ -555,62 +577,90 @@
                 rocketGroup.remove(rocketGroup.children[0]);
             }
 
-            const matBody = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.5, roughness: 0.2 });
-            const matTrim = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.6, roughness: 0.4 });
-            const matDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.7 });
-            const matOrange = new THREE.MeshStandardMaterial({ color: 0xe07a5f, roughness: 0.6 });
+            // Enhanced PBR Materials for Photorealism
+            const matBody = new THREE.MeshStandardMaterial({ color: 0xeef2f8, metalness: 0.3, roughness: 0.2 });
+            const matTrim = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.3 });
+            const matDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
+            const matOrange = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7, metalness: 0.1 });
+            const matBlack = new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.8 });
 
             const spec = ROCKETS[activeModel];
             const engineConfig = ENGINES[activeEngine];
 
             if (spec.structure === 'slender') {
+                // Falcon 9 - High detail
                 const booster = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 11, 32), matBody);
                 booster.position.y = 5.5;
                 booster.castShadow = true;
+                booster.receiveShadow = true;
                 rocketGroup.add(booster);
 
-                const interstage = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.8, 32), matTrim);
+                // Black band near top
+                const band = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 1.0, 32), matBlack);
+                band.position.y = 10.5;
+                rocketGroup.add(band);
+
+                const interstage = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.8, 32), matTrim);
                 interstage.position.y = 11.4;
                 rocketGroup.add(interstage);
 
-                const secondStage = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 3.5, 32), matBody);
+                const secondStage = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 3.5, 32), matBody);
                 secondStage.position.y = 13.5;
                 rocketGroup.add(secondStage);
 
-                const fairing = new THREE.Mesh(new THREE.ConeGeometry(0.9, 2.5, 32), matTrim);
+                const fairing = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.5, 32), matBody);
                 fairing.position.y = 16.5;
                 rocketGroup.add(fairing);
 
+                // Grid Fins
+                const finGeo = new THREE.BoxGeometry(0.1, 0.8, 0.8);
+                const finMat = matTrim;
+                [-1, 1].forEach(x => {
+                    [-1, 1].forEach(z => {
+                        const fin = new THREE.Mesh(finGeo, finMat);
+                        fin.position.set(x * 0.9, 11.2, z * 0.9);
+                        rocketGroup.add(fin);
+                    });
+                });
+
             } else if (spec.structure === 'wide-cone') {
-                const mainBody = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 12, 32), matBody);
+                // Starship - Metallic finish
+                const matSteel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 });
+                const mainBody = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 12, 32), matSteel);
                 mainBody.position.y = 6;
                 mainBody.castShadow = true;
+                mainBody.receiveShadow = true;
                 rocketGroup.add(mainBody);
 
-                const noseCone = new THREE.Mesh(new THREE.ConeGeometry(1.6, 5, 32), matBody);
+                const noseCone = new THREE.Mesh(new THREE.ConeGeometry(1.6, 5, 32), matSteel);
                 noseCone.position.y = 14.5;
                 rocketGroup.add(noseCone);
 
-                const aeroFin1 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 1), matTrim);
-                aeroFin1.position.set(1.7, 4, 0);
+                // Large aero flaps
+                const aeroFin1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 1.5), matSteel);
+                aeroFin1.position.set(1.8, 4, 0);
                 rocketGroup.add(aeroFin1);
 
-                const aeroFin2 = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 1), matTrim);
-                aeroFin2.position.set(-1.7, 4, 0);
+                const aeroFin2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 1.5), matSteel);
+                aeroFin2.position.set(-1.8, 4, 0);
                 rocketGroup.add(aeroFin2);
 
             } else if (spec.structure === 'twin-booster') {
+                // SLS Block 1
                 const coreStage = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 14, 32), matBody);
                 coreStage.position.y = 7;
                 coreStage.castShadow = true;
+                coreStage.receiveShadow = true;
                 rocketGroup.add(coreStage);
 
-                const boosterL = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 16), matOrange);
+                const boosterL = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 24), matOrange);
                 boosterL.position.set(-1.6, 5, 0);
+                boosterL.castShadow = true;
                 rocketGroup.add(boosterL);
 
-                const boosterR = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 16), matOrange);
+                const boosterR = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 24), matOrange);
                 boosterR.position.set(1.6, 5, 0);
+                boosterR.castShadow = true;
                 rocketGroup.add(boosterR);
 
                 const upper = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 3, 32), matTrim);
@@ -622,54 +672,76 @@
                 rocketGroup.add(cone);
 
             } else if (spec.structure === 's200-boosters') {
+                // LVM3-M4 - Indian Tri-Color theme hinting & correct booster positioning
                 const core = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.0, 12, 32), matBody);
                 core.position.y = 6;
                 core.castShadow = true;
+                core.receiveShadow = true;
                 rocketGroup.add(core);
 
                 const s200L = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 10, 24), matDark);
                 s200L.position.set(-1.3, 5, 0);
+                s200L.castShadow = true;
                 rocketGroup.add(s200L);
 
                 const s200R = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 10, 24), matDark);
                 s200R.position.set(1.3, 5, 0);
+                s200R.castShadow = true;
                 rocketGroup.add(s200R);
 
                 const cryoStage = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 3, 32), matTrim);
                 cryoStage.position.y = 13.5;
                 rocketGroup.add(cryoStage);
 
-                const payCone = new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.5, 32), matTrim);
+                const payCone = new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.5, 32), matBody);
                 payCone.position.y = 16.2;
                 rocketGroup.add(payCone);
             }
 
+            // Enhanced Engine Nozzle Group
             const nozzleGroup = new THREE.Group();
             nozzleGroup.position.y = 0.2;
 
             if (engineConfig.nozzles === 1) {
-                const singleNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.7, 1.2, 24), matDark);
+                const matNozzle = new THREE.MeshStandardMaterial({ color: 0x334155, metalness: 0.9, roughness: 0.4 });
+                const singleNozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.7, 1.2, 32), matNozzle);
                 singleNozzle.position.y = -0.6;
                 nozzleGroup.add(singleNozzle);
             } else {
+                const matNozzle = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.9, roughness: 0.3 });
                 const clusterRadius = 0.45;
                 for (let i = 0; i < 9; i++) {
                     const angle = (i / 9) * Math.PI * 2;
                     const x = Math.cos(angle) * clusterRadius;
                     const z = Math.sin(angle) * clusterRadius;
-                    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.35, 1.0, 16), matDark);
+                    const nozzle = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.35, 1.0, 16), matNozzle);
                     nozzle.position.set(x, -0.5, z);
                     nozzleGroup.add(nozzle);
                 }
             }
             rocketGroup.add(nozzleGroup);
 
-            const flameGeo = new THREE.ConeGeometry(0.9 * engineConfig.scale, 4.0 * engineConfig.scale, 16);
-            flameGeo.translate(0, -2.5, 0);
-            const flameMat = new THREE.MeshBasicMaterial({ color: engineConfig.smokeColor, transparent: true, opacity: 0 });
+            // Dynamic Multi-layered Flame Sprite for Photorealism
+            const flameGroup = new THREE.Group();
+            flameGroup.name = 'flameGroup';
+            
+            // Core Flame
+            const flameGeo = new THREE.ConeGeometry(0.6 * engineConfig.scale, 3.5 * engineConfig.scale, 16);
+            flameGeo.translate(0, -2.0, 0);
+            const flameMat = new THREE.MeshBasicMaterial({ color: 0x88ddff, transparent: true, opacity: 0 });
             const flame = new THREE.Mesh(flameGeo, flameMat);
-            flame.name = 'flame';
-            rocketGroup.add(flame);
+            flame.name = 'flameCore';
+            flameGroup.add(flame);
+
+            // Outer Flame
+            const flameGeoOuter = new THREE.ConeGeometry(1.1 * engineConfig.scale, 5.0 * engineConfig.scale, 16);
+            flameGeoOuter.translate(0, -2.5, 0);
+            const flameMatOuter = new THREE.MeshBasicMaterial({ color: engineConfig.smokeColor, transparent: true, opacity: 0 });
+            const flameOuter = new THREE.Mesh(flameGeoOuter, flameMatOuter);
+            flameOuter.name = 'flameOuter';
+            flameGroup.add(flameOuter);
+
+            rocketGroup.add(flameGroup);
 
             resetRocketState();
         }
@@ -704,8 +776,12 @@
 
             controls.target.set(0, 5, 0);
 
-            const flame = rocketGroup.getObjectByName('flame');
-            if(flame) flame.material.opacity = 0;
+            const flameGroup = rocketGroup.getObjectByName('flameGroup');
+            if(flameGroup) {
+                flameGroup.traverse(child => {
+                    if(child.isMesh) child.material.opacity = 0;
+                });
+            }
 
             stopAudio();
             clearTrace();
@@ -852,8 +928,12 @@
             
             if(!enginesActive) {
                 stopAudio();
-                const flame = rocketGroup.getObjectByName('flame');
-                if(flame) flame.material.opacity = 0;
+                const flameGroup = rocketGroup.getObjectByName('flameGroup');
+                if(flameGroup) {
+                    flameGroup.traverse(child => {
+                        if(child.isMesh) child.material.opacity = 0;
+                    });
+                }
                 document.getElementById('mission-status').textContent = "STATUS: ENGINES CUT OFF";
                 document.getElementById('mission-status').style.color = "#da3633";
             } else if(isLaunched) {
@@ -895,13 +975,13 @@
 
                 rocketGroup.position.set(vx * 0.08, altitude * 0.08, 0);
 
-                // CAMERA TRACKING FIX: Dynamically track rocket position
+                // Dynamically track rocket position
                 const targetX = rocketGroup.position.x;
                 const targetY = rocketGroup.position.y + 5;
                 const targetZ = rocketGroup.position.z;
 
                 controls.target.set(targetX, targetY, targetZ);
-                camera.position.set(targetX + 20, targetY + 10, targetZ + 30);
+                camera.position.set(targetX + 25, targetY + 12, targetZ + 40);
 
                 if(!cameraLock && altitude < 600) {
                     platformGroup.position.y = -altitude * 0.08;
@@ -910,10 +990,15 @@
                 document.getElementById('ui-alt').textContent = altitude.toFixed(1) + " m";
                 document.getElementById('ui-vel').textContent = velocity.toFixed(1) + " m/s";
 
-                const flame = rocketGroup.getObjectByName('flame');
-                if(flame) {
-                    flame.material.opacity = 0.85 + Math.random() * 0.15;
-                    flame.scale.y = 1 + Math.random() * 0.4 * eng.scale;
+                const flameGroup = rocketGroup.getObjectByName('flameGroup');
+                if(flameGroup) {
+                    const flameCore = flameGroup.getObjectByName('flameCore');
+                    const flameOuter = flameGroup.getObjectByName('flameOuter');
+                    if(flameCore && flameOuter) {
+                        flameCore.material.opacity = 0.95 + Math.random() * 0.05;
+                        flameOuter.material.opacity = 0.75 + Math.random() * 0.2;
+                        flameOuter.scale.y = 1 + Math.random() * 0.5 * eng.scale;
+                    }
                 }
 
                 if(audioOsc) {
@@ -927,8 +1012,12 @@
                 document.getElementById('ui-alt').textContent = altitude.toFixed(1) + " m";
                 document.getElementById('ui-vel').textContent = Math.max(0, velocity - 9.8 * delta).toFixed(1) + " m/s";
                 
-                const flame = rocketGroup.getObjectByName('flame');
-                if(flame) flame.material.opacity = 0;
+                const flameGroup = rocketGroup.getObjectByName('flameGroup');
+                if(flameGroup) {
+                    flameGroup.traverse(child => {
+                        if(child.isMesh) child.material.opacity = 0;
+                    });
+                }
                 stopAudio();
             }
 
