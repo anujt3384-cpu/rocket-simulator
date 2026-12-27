@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+<!DOCTYPE
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pro Aerospace Simulator v9.0 - Photorealistic</title>
+    <title>Pro Aerospace Simulator v9.1 - Flight Summary</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     
@@ -200,6 +200,24 @@
             margin-top: 4px;
         }
 
+        .summary-banner {
+            background: #1c2128;
+            border: 1px solid #58a6ff;
+            padding: 12px;
+            border-radius: 8px;
+            display: none;
+        }
+
+        .summary-banner.visible {
+            display: block;
+        }
+
+        .summary-value {
+            color: #3fb950;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
         .button-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -329,7 +347,7 @@
 <body>
 
     <header>
-        <div>PRO AEROSPACE SIMULATOR v9.0</div>
+        <div>PRO AEROSPACE SIMULATOR v9.1</div>
         <div id="mission-status" style="color: #a371f7;">STATUS: PRE-LAUNCH PAD</div>
         <div id="sim-time">TIME: 00:00:00</div>
     </header>
@@ -402,6 +420,17 @@
                 </div>
             </div>
 
+            <!-- Mission Telemetry Summary (Persistent post-flight) -->
+            <div id="flight-summary" class="summary-banner">
+                <div class="panel-title" style="color: #58a6ff; border-color: #58a6ff;">Last Flight Summary</div>
+                <div style="font-size: 11px; margin-top: 6px;">
+                    Peak Altitude:<br>
+                    <span class="summary-value" id="sum-alt">0.0 m</span><br><br>
+                    Peak Velocity:<br>
+                    <span class="summary-value" id="sum-vel">0.0 m/s</span>
+                </div>
+            </div>
+
             <div class="panel-title" style="margin-top: 8px;">Flight Controls</div>
             <div class="button-grid">
                 <button id="launch-btn" class="control-btn">IGNITE</button>
@@ -470,7 +499,6 @@
         controls.maxDistance = 150;
         controls.target.set(0, 5, 0);
 
-        // Enhancing Lighting for Photorealistic Look
         const ambientLight = new THREE.AmbientLight(0xffffff, 0.4);
         scene.add(ambientLight);
 
@@ -507,7 +535,6 @@
         padMesh.receiveShadow = true;
         platformGroup.add(padMesh);
 
-        // Add some grid lines on the launch pad for realism
         const gridHelper = new THREE.GridHelper(28, 28, 0x444d56, 0x30363d);
         gridHelper.position.y = 0.01;
         platformGroup.add(gridHelper);
@@ -577,7 +604,6 @@
                 rocketGroup.remove(rocketGroup.children[0]);
             }
 
-            // Enhanced PBR Materials for Photorealism
             const matBody = new THREE.MeshStandardMaterial({ color: 0xeef2f8, metalness: 0.3, roughness: 0.2 });
             const matTrim = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.3 });
             const matDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
@@ -588,14 +614,12 @@
             const engineConfig = ENGINES[activeEngine];
 
             if (spec.structure === 'slender') {
-                // Falcon 9 - High detail
                 const booster = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 11, 32), matBody);
                 booster.position.y = 5.5;
                 booster.castShadow = true;
                 booster.receiveShadow = true;
                 rocketGroup.add(booster);
 
-                // Black band near top
                 const band = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 1.0, 32), matBlack);
                 band.position.y = 10.5;
                 rocketGroup.add(band);
@@ -612,7 +636,6 @@
                 fairing.position.y = 16.5;
                 rocketGroup.add(fairing);
 
-                // Grid Fins
                 const finGeo = new THREE.BoxGeometry(0.1, 0.8, 0.8);
                 const finMat = matTrim;
                 [-1, 1].forEach(x => {
@@ -624,7 +647,6 @@
                 });
 
             } else if (spec.structure === 'wide-cone') {
-                // Starship - Metallic finish
                 const matSteel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 });
                 const mainBody = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 12, 32), matSteel);
                 mainBody.position.y = 6;
@@ -636,7 +658,6 @@
                 noseCone.position.y = 14.5;
                 rocketGroup.add(noseCone);
 
-                // Large aero flaps
                 const aeroFin1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 1.5), matSteel);
                 aeroFin1.position.set(1.8, 4, 0);
                 rocketGroup.add(aeroFin1);
@@ -646,7 +667,6 @@
                 rocketGroup.add(aeroFin2);
 
             } else if (spec.structure === 'twin-booster') {
-                // SLS Block 1
                 const coreStage = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 14, 32), matBody);
                 coreStage.position.y = 7;
                 coreStage.castShadow = true;
@@ -672,7 +692,6 @@
                 rocketGroup.add(cone);
 
             } else if (spec.structure === 's200-boosters') {
-                // LVM3-M4 - Indian Tri-Color theme hinting & correct booster positioning
                 const core = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.0, 12, 32), matBody);
                 core.position.y = 6;
                 core.castShadow = true;
@@ -698,7 +717,6 @@
                 rocketGroup.add(payCone);
             }
 
-            // Enhanced Engine Nozzle Group
             const nozzleGroup = new THREE.Group();
             nozzleGroup.position.y = 0.2;
 
@@ -721,11 +739,9 @@
             }
             rocketGroup.add(nozzleGroup);
 
-            // Dynamic Multi-layered Flame Sprite for Photorealism
             const flameGroup = new THREE.Group();
             flameGroup.name = 'flameGroup';
             
-            // Core Flame
             const flameGeo = new THREE.ConeGeometry(0.6 * engineConfig.scale, 3.5 * engineConfig.scale, 16);
             flameGeo.translate(0, -2.0, 0);
             const flameMat = new THREE.MeshBasicMaterial({ color: 0x88ddff, transparent: true, opacity: 0 });
@@ -733,7 +749,6 @@
             flame.name = 'flameCore';
             flameGroup.add(flame);
 
-            // Outer Flame
             const flameGeoOuter = new THREE.ConeGeometry(1.1 * engineConfig.scale, 5.0 * engineConfig.scale, 16);
             flameGeoOuter.translate(0, -2.5, 0);
             const flameMatOuter = new THREE.MeshBasicMaterial({ color: engineConfig.smokeColor, transparent: true, opacity: 0 });
@@ -754,7 +769,31 @@
         let velocity = 0;
         let pitch = 0;
 
+        // Peak Tracking variables for Post-Flight Summary
+        let peakAltitude = 0;
+        let peakVelocity = 0;
+        let hasFlightData = false;
+
+        function updateSummaryBanner() {
+            const banner = document.getElementById('flight-summary');
+            if(hasFlightData) {
+                document.getElementById('sum-alt').textContent = peakAltitude.toFixed(1) + " m";
+                document.getElementById('sum-vel').textContent = peakVelocity.toFixed(1) + " m/s";
+                banner.classList.add('visible');
+            } else {
+                banner.classList.remove('visible');
+            }
+        }
+
         function resetRocketState() {
+            // Log telemetry before reset
+            if(altitude > 5 || velocity > 5) {
+                peakAltitude = Math.max(peakAltitude, altitude);
+                peakVelocity = Math.max(peakVelocity, velocity);
+                hasFlightData = true;
+            }
+            updateSummaryBanner();
+
             isLaunched = false;
             isPaused = false;
             flightTime = 0;
@@ -786,6 +825,14 @@
             stopAudio();
             clearTrace();
             updateTelemetry();
+        }
+
+        function fullMissionReset() {
+            peakAltitude = 0;
+            peakVelocity = 0;
+            hasFlightData = false;
+            exitFullscreenMode();
+            resetRocketState();
         }
 
         function enterFullscreenMode() {
@@ -901,8 +948,7 @@
         });
 
         document.getElementById('restart-btn').addEventListener('click', () => {
-            exitFullscreenMode();
-            resetRocketState();
+            fullMissionReset();
         });
 
         document.getElementById('stop-flight-btn').addEventListener('click', () => {
@@ -975,7 +1021,6 @@
 
                 rocketGroup.position.set(vx * 0.08, altitude * 0.08, 0);
 
-                // Dynamically track rocket position
                 const targetX = rocketGroup.position.x;
                 const targetY = rocketGroup.position.y + 5;
                 const targetZ = rocketGroup.position.z;
@@ -1010,7 +1055,7 @@
             } else if (isLaunched && !enginesActive && altitude > 0) {
                 altitude = Math.max(0, altitude - 40 * delta);
                 document.getElementById('ui-alt').textContent = altitude.toFixed(1) + " m";
-                document.getElementById('ui-vel').textContent = Math.max(0, velocity - 9.8 * delta).toFixed(1) + " m/s";
+                document.getElementById('ui-vel').textContent = Math.max(0, velocity - 9.8 * delta).toFixed(1)+ " m/s";
                 
                 const flameGroup = rocketGroup.getObjectByName('flameGroup');
                 if(flameGroup) {
