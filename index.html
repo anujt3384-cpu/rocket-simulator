@@ -3,10 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pro Aerospace Simulator v10.1 - Blender GLB Ready</title>
+    <title>Pro Aerospace Simulator v10.0 - Clean Procedural</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     
     <style>
         * {
@@ -51,7 +50,6 @@
             height: calc(100dvh - 50px);
             overflow: hidden;
             position: relative;
-            min-width: 0;
             min-height: 0;
             transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
         }
@@ -279,20 +277,6 @@
         .toggle-switch.active { background: #238636; }
         .toggle-switch.active::after { left: 19px; background: #ffffff; }
 
-        .glb-upload-label {
-            display: block;
-            background: #1c2128;
-            border: 1px dashed #58a6ff;
-            color: #58a6ff;
-            padding: 8px;
-            border-radius: 8px;
-            text-align: center;
-            font-size: 11px;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-        .glb-upload-label:hover { background: #21262d; }
-
         @media (max-width: 900px) {
             #main-container, #main-container.fullscreen { flex-direction: column; overflow-y: auto; }
             #assembler { width: 100%; border-right: none; border-bottom: 1px solid #30363d; }
@@ -304,7 +288,7 @@
 <body>
 
     <header>
-        <div>PRO AEROSPACE SIMULATOR v10.1</div>
+        <div>PRO AEROSPACE SIMULATOR v10.0</div>
         <div id="mission-status" style="color: #a371f7;">STATUS: PRE-LAUNCH PAD</div>
         <div id="sim-time">TIME: 00:00:00</div>
     </header>
@@ -331,15 +315,6 @@
                 </div>
             </div>
 
-            <div class="panel-title" style="margin-top: 4px;">Blender .GLB Model Loader</div>
-            <label class="glb-upload-label" for="glb-input">
-                + Load Custom Blender (.glb / .gltf)
-                <input type="file" id="glb-input" accept=".glb,.gltf" style="display: none;">
-            </label>
-            <div id="model-source-status" style="font-size: 10px; color: #8b949e; text-align: center;">
-                Source: Procedural Fallback
-            </div>
-
             <div class="panel-title" style="margin-top: 8px;">2. Engine Configuration</div>
             <div class="section-group" id="engine-list">
                 <div class="selector-card active" data-engine="std">
@@ -352,7 +327,7 @@
                 </div>
                 <div class="selector-card" data-engine="efficiency">
                     <div class="card-title">Deep Space Vacuum</div>
-                    <div class="card-subtext">High expansion ratio nozzle. Orbit cert.</div>
+                    <div class="card-subtext">High expansion Ratio nozzle. Orbit cert.</div>
                 </div>
             </div>
 
@@ -451,10 +426,10 @@
 
     <script>
         const ROCKETS = {
-            falcon9: { name: 'SpaceX Falcon 9', height: 16, baseTwr: 1.48, dv: 9300, structure: 'slender', glbPath: 'models/falcon9.glb' },
-            starship: { name: 'SpaceX Starship', height: 18, baseTwr: 1.55, dv: 12000, structure: 'wide-cone', glbPath: 'models/starship.glb' },
-            sls: { name: 'NASA SLS Block 1', height: 20, baseTwr: 1.39, dv: 10500, structure: 'twin-booster', glbPath: 'models/sls.glb' },
-            lvm3: { name: 'ISRO LVM3-M4', height: 17.5, baseTwr: 1.35, dv: 9800, structure: 's200-boosters', glbPath: 'models/lvm3.glb' }
+            falcon9: { name: 'SpaceX Falcon 9', height: 16, baseTwr: 1.48, dv: 9300, structure: 'slender' },
+            starship: { name: 'SpaceX Starship', height: 18, baseTwr: 1.55, dv: 12000, structure: 'wide-cone' },
+            sls: { name: 'NASA SLS Block 1', height: 20, baseTwr: 1.39, dv: 10500, structure: 'twin-booster' },
+            lvm3: { name: 'ISRO LVM3-M4', height: 17.5, baseTwr: 1.35, dv: 9800, structure: 's200-boosters' }
         };
 
         const ENGINES = {
@@ -466,7 +441,6 @@
         const canvas = document.getElementById('canvas3d');
         const container = document.getElementById('viewport-container');
         const mainContainer = document.getElementById('main-container');
-        const sourceStatus = document.getElementById('model-source-status');
 
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0x030406);
@@ -475,12 +449,11 @@
         const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 2000);
         camera.position.set(25, 12, 40);
 
-        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: "high-performance" });
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
         renderer.setSize(container.clientWidth, container.clientHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-        renderer.outputEncoding = THREE.sRGBEncoding;
 
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
@@ -489,9 +462,6 @@
         controls.maxDistance = 150;
         controls.target.set(0, 5, 0);
 
-        const gltfLoader = new THREE.GLTFLoader();
-
-        // Photorealistic Lighting
         scene.add(new THREE.AmbientLight(0xffffff, 0.5));
         const dirLight = new THREE.DirectionalLight(0xfffdf4, 2.5);
         dirLight.position.set(45, 60, 40);
@@ -562,7 +532,6 @@
             }, 250);
         }
 
-        // Supports both Blender-named meshes (e.g., "ESP32_Board") and height-based fallback
         function applyInspectionView(modelObj, mode) {
             modelObj.traverse(child => {
                 if (!child.isMesh || child.name === 'flameCore' || child.name === 'flameOuter') return;
@@ -605,17 +574,16 @@
             rocketGroup.add(flameGroup);
         }
 
-        function clearRocket() {
+        function rebuildRocket() {
             while (rocketGroup.children.length > 0) rocketGroup.remove(rocketGroup.children[0]);
-        }
-
-        function buildProceduralRocket(spec, engineConfig) {
-            clearRocket();
             const matBody = new THREE.MeshStandardMaterial({ color: 0xeef2f8, metalness: 0.3, roughness: 0.2 });
             const matTrim = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.3 });
             const matDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
             const matOrange = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7, metalness: 0.1 });
             const matBlack = new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.8 });
+
+            const spec = ROCKETS[activeModel];
+            const engineConfig = ENGINES[activeEngine];
 
             if (spec.structure === 'slender') {
                 const booster = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 11, 32), matBody);
@@ -673,91 +641,20 @@
             const matNozzle = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.9, roughness: 0.3 });
             if (engineConfig.nozzles === 1) {
                 const n = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.7, 1.2, 32), matNozzle);
-                n.position.y = -0.6; n.name = 'Nozzle_Vac'; nozzleGroup.add(n);
+                n.position.y = -0.6; n.name = 'Nozzle_Vac'; rocketGroup.add(n);
             } else {
                 for (let i = 0; i < 9; i++) {
                     const a = (i / 9) * Math.PI * 2;
                     const n = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.35, 1.0, 16), matNozzle);
                     n.position.set(Math.cos(a) * 0.45, -0.5, Math.sin(a) * 0.45);
-                    n.name = 'Nozzle_' + i; nozzleGroup.add(n);
+                    n.name = 'Nozzle_' + i; rocketGroup.add(n);
                 }
             }
             rocketGroup.add(nozzleGroup);
             attachFlame(engineConfig);
             applyInspectionView(rocketGroup, activeInspection);
-            sourceStatus.textContent = "Source: Procedural Fallback";
-            sourceStatus.style.color = "#8b949e";
+            resetRocketState();
         }
-
-        function mountLoadedGLTF(gltf, spec, engineConfig, label) {
-            clearRocket();
-            const model = gltf.scene;
-
-            // Normalize height to match simulator scale and ground at y = 0
-            const box = new THREE.Box3().setFromObject(model);
-            const size = box.getSize(new THREE.Vector3());
-            if (size.y > 0) {
-                const scaleFactor = spec.height / size.y;
-                model.scale.setScalar(scaleFactor);
-            }
-            const scaledBox = new THREE.Box3().setFromObject(model);
-            model.position.y -= scaledBox.min.y;
-
-            model.traverse(child => {
-                if (child.isMesh) {
-                    child.castShadow = true;
-                    child.receiveShadow = true;
-                }
-            });
-
-            rocketGroup.add(model);
-            attachFlame(engineConfig);
-            applyInspectionView(rocketGroup, activeInspection);
-            sourceStatus.textContent = "Source: " + label;
-            sourceStatus.style.color = "#3fb950";
-        }
-
-        function rebuildRocket() {
-            const spec = ROCKETS[activeModel];
-            const engineConfig = ENGINES[activeEngine];
-
-            // Attempt to load Blender .glb first; fall back cleanly to procedural model
-            gltfLoader.load(
-                spec.glbPath,
-                (gltf) => {
-                    mountLoadedGLTF(gltf, spec, engineConfig, spec.glbPath);
-                    resetRocketState();
-                },
-                undefined,
-                () => {
-                    buildProceduralRocket(spec, engineConfig);
-                    resetRocketState();
-                }
-            );
-        }
-
-        // Manual file upload for instant local Blender .glb testing
-        document.getElementById('glb-input').addEventListener('change', (e) => {
-            const file = e.target.files[0];
-            if (!file) return;
-            const url = URL.createObjectURL(file);
-            const spec = ROCKETS[activeModel];
-            const engineConfig = ENGINES[activeEngine];
-
-            gltfLoader.load(
-                url,
-                (gltf) => {
-                    mountLoadedGLTF(gltf, spec, engineConfig, file.name);
-                    URL.revokeObjectURL(url);
-                },
-                undefined,
-                () => {
-                    sourceStatus.textContent = "Error loading " + file.name;
-                    sourceStatus.style.color = "#f85149";
-                    URL.revokeObjectURL(url);
-                }
-            );
-        });
 
         function updateSummaryBanner() {
             const banner = document.getElementById('flight-summary');
