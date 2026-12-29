@@ -2,915 +2,392 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Pro Aerospace Simulator v10.2 - Precision Engines</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aerospace Study Model - Interactive Inspector</title>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-    
     <style>
-        * {
-            box-sizing: border-box;
-            margin: 0;
-            padding: 0;
-            user-select: none;
-            -webkit-user-select: none;
-        }
-
-        body {
-            background-color: #030406;
-            color: #e6edf3;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-            overflow: hidden;
-            width: 100vw;
-            height: 100dvh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        header {
-            background: rgba(10, 13, 19, 0.95);
-            backdrop-filter: blur(12px);
-            border-bottom: 1px solid #30363d;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 16px;
-            font-weight: 700;
-            font-size: 13px;
-            letter-spacing: 0.8px;
-            height: 50px;
-            flex-shrink: 0;
-            z-index: 20;
-        }
-
-        #main-container {
-            display: flex;
-            flex: 1;
-            width: 100%;
-            height: calc(100dvh - 50px);
-            overflow: hidden;
-            position: relative;
-            min-height: 0;
-            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        #assembler {
-            width: 300px;
-            background: #0d1117;
-            border-right: 1px solid #30363d;
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 12px;
-            overflow-y: auto;
-            flex-shrink: 0;
-            z-index: 10;
-            transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
-        }
-
-        #viewport-container {
-            flex: 1;
-            position: relative;
-            background: radial-gradient(circle at 30% 20%, #152238 0%, #080d14 45%, #030406 100%);
-            overflow: hidden;
-            min-width: 0;
-            min-height: 0;
-            transition: flex 0.35s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        canvas {
-            display: block;
-            width: 100%;
-            height: 100%;
-        }
-
-        #telemetry-sidebar {
-            width: 320px;
-            background: #0d1117;
-            border-left: 1px solid #30363d;
-            padding: 16px;
-            display: flex;
-            flex-direction: column;
-            gap: 16px;
-            font-family: monospace;
-            overflow-y: auto;
-            flex-shrink: 0;
-            z-index: 10;
-            transition: width 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
-        }
-
-        #main-container.fullscreen #assembler,
-        #main-container.fullscreen #telemetry-sidebar {
-            width: 0;
-            padding: 0;
-            border: none;
-            opacity: 0;
-            pointer-events: none;
-        }
-
-        #stop-overlay {
-            position: absolute;
-            top: 20px;
-            right: 20px;
-            z-index: 30;
-            display: none;
-        }
-
-        #main-container.fullscreen #stop-overlay {
-            display: block;
-        }
-
-        .panel-title {
-            font-size: 11px;
-            text-transform: uppercase;
-            letter-spacing: 1.5px;
-            color: #8b949e;
-            border-bottom: 1px solid #30363d;
-            padding-bottom: 6px;
-            margin-bottom: 2px;
-            font-weight: 600;
-        }
-
-        .section-group {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
-
-        .selector-card {
-            background: #161b22;
-            border: 1px solid #30363d;
-            color: #c9d1d9;
-            padding: 10px;
-            border-radius: 8px;
-            cursor: pointer;
-            transition: all 0.2s ease;
-            text-align: left;
-            position: relative;
-        }
-
-        .selector-card.active {
-            border-color: #58a6ff;
-            background: #1c2128;
-            outline: 1px solid #58a6ff;
-        }
-
-        .card-title {
-            font-size: 12px;
-            font-weight: bold;
-            color: #f0f6fc;
-            margin-bottom: 2px;
-        }
-
-        .card-subtext {
-            font-size: 10px;
-            color: #8b949e;
-        }
-
-        .specs-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-
-        .spec-card {
-            background: #161b22;
-            border: 1px solid #30363d;
-            padding: 10px;
-            border-radius: 8px;
-        }
-
-        .spec-label {
-            font-size: 9px;
-            color: #8b949e;
-            letter-spacing: 0.5px;
-        }
-
-        .spec-value {
-            font-size: 16px;
-            font-weight: bold;
-            color: #58a6ff;
-            margin-top: 4px;
-        }
-
-        .summary-banner {
-            background: #1c2128;
-            border: 1px solid #58a6ff;
-            padding: 12px;
-            border-radius: 8px;
-            display: none;
-        }
-
-        .summary-banner.visible {
-            display: block;
-        }
-
-        .summary-value {
-            color: #3fb950;
-            font-weight: bold;
-            font-size: 14px;
-        }
-
-        .button-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-
-        button.control-btn {
-            background: #238636;
-            border: 1px solid #2ea043;
-            color: white;
-            padding: 10px 12px;
-            border-radius: 8px;
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: bold;
-            cursor: pointer;
-            transition: background 0.15s;
-            text-align: center;
-        }
-
-        button.control-btn:hover { background: #2ea043; }
-        button.control-btn.pause { background: #d29922; border-color: #e3b341; }
-        button.control-btn.pause:hover { background: #e3b341; }
-        button.control-btn.abort { background: #da3633; border-color: #f85149; }
-        button.control-btn.abort:hover { background: #f85149; }
-        button.control-btn.secondary { background: #21262d; border-color: #30363d; }
-        button.control-btn.secondary:hover { background: #30363d; }
-
-        .toggle-container {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            background: #161b22;
-            border: 1px solid #30363d;
-            padding: 8px 12px;
-            border-radius: 8px;
-            font-size: 11px;
-            color: #c9d1d9;
-        }
-
-        .toggle-switch {
-            width: 36px;
-            height: 18px;
-            background: #21262d;
-            border: 1px solid #30363d;
-            border-radius: 9px;
-            position: relative;
-            cursor: pointer;
-            transition: background 0.3s;
-        }
-
-        .toggle-switch::after {
-            content: '';
-            position: absolute;
-            width: 14px;
-            height: 14px;
-            background: #8b949e;
-            border-radius: 50%;
-            top: 1px;
-            left: 1px;
-            transition: left 0.3s, background 0.3s;
-        }
-
-        .toggle-switch.active { background: #238636; }
-        .toggle-switch.active::after { left: 19px; background: #ffffff; }
-
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+        body { background-color: #05070a; color: #e6edf3; font-family: system-ui, -apple-system, sans-serif; overflow: hidden; width: 100vw; height: 100dvh; display: flex; flex-direction: column; }
+        header { background: #0d1117; border-bottom: 1px solid #30363d; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; height: 50px; font-weight: 700; font-size: 14px; }
+        #main-container { display: flex; flex: 1; width: 100%; height: calc(100dvh - 50px); overflow: hidden; position: relative; }
+        #inspector-panel { width: 340px; background: #0d1117; border-right: 1px solid #30363d; padding: 16px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; z-index: 10; }
+        #viewport-container { flex: 1; position: relative; background: radial-gradient(circle at 30% 20%, #152238 0%, #030406 80%); }
+        canvas { display: block; width: 100%; height: 100%; }
+        .panel-title { font-size: 11px; text-transform: uppercase; letter-spacing: 1.2px; color: #8b949e; border-bottom: 1px solid #30363d; padding-bottom: 6px; font-weight: 600; }
+        .section-group { display: flex; flex-direction: column; gap: 8px; }
+        .selector-card, .render-btn, .mode-btn { background: #161b22; border: 1px solid #30363d; color: #c9d1d9; padding: 10px; border-radius: 8px; cursor: pointer; text-align: left; transition: all 0.2s ease; }
+        .selector-card.active, .render-btn.active, .mode-btn.active { border-color: #58a6ff; background: #1c2128; color: #f0f6fc; }
+        .card-title { font-size: 12px; font-weight: bold; margin-bottom: 3px; }
+        .card-desc { font-size: 11px; color: #8b949e; line-height: 1.4; }
+        .info-card { background: #161b22; border: 1px solid #30363d; padding: 12px; border-radius: 8px; font-size: 12px; line-height: 1.5; color: #e6edf3; }
+        .info-card h4 { color: #58a6ff; margin-bottom: 6px; font-size: 13px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .info-card ul { padding-left: 18px; margin-top: 4px; }
+        .info-card li { margin-bottom: 4px; color: #c9d1d9; }
+        .slider-container { display: flex; flex-direction: column; gap: 6px; background: #161b22; border: 1px solid #30363d; padding: 10px; border-radius: 8px; }
+        .slider-container label { font-size: 11px; color: #8b949e; text-transform: uppercase; }
+        input[type="range"] { width: 100%; cursor: pointer; }
+        .button-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
         @media (max-width: 900px) {
-            #main-container, #main-container.fullscreen { flex-direction: column; overflow-y: auto; }
-            #assembler { width: 100%; border-right: none; border-bottom: 1px solid #30363d; }
-            #viewport-container { width: 100%; height: 400px; flex-shrink: 0; }
-            #telemetry-sidebar { width: 100%; border-left: none; border-top: 1px solid #30363d; }
+            #main-container { flex-direction: column; overflow-y: auto; }
+            #inspector-panel { width: 100%; border-right: none; border-bottom: 1px solid #30363d; }
+            #viewport-container { width: 100%; height: 350px; }
         }
     </style>
 </head>
 <body>
 
     <header>
-        <div>PRO AEROSPACE SIMULATOR v10.2</div>
-        <div id="mission-status" style="color: #a371f7;">STATUS: PRE-LAUNCH PAD</div>
-        <div id="sim-time">TIME: 00:00:00</div>
+        <div>AEROSPACE STUDY MODEL - TECHNICAL INSPECTOR</div>
+        <div style="color: #58a6ff; font-family: monospace;">SELECT COMPONENT TO INSPECT</div>
     </header>
 
     <div id="main-container">
-        <div id="assembler">
-            <div class="panel-title">1. Vehicle Architecture</div>
-            <div class="section-group" id="model-list">
-                <div class="selector-card active" data-model="falcon9">
+        <div id="inspector-panel">
+            
+            <div class="panel-title">1. Vehicle Platform</div>
+            <div class="section-group" id="vehicle-list">
+                <div class="selector-card active" data-vehicle="falcon9">
                     <div class="card-title">SpaceX Falcon 9</div>
-                    <div class="card-subtext">Two-stage orbital workhorse. 9 Merlin base.</div>
+                    <div class="card-desc">Two-stage orbital vehicle. Study focus: Merlin engine clustering, grid fins, and interstage separation.</div>
                 </div>
-                <div class="selector-card" data-model="starship">
+                <div class="selector-card" data-vehicle="starship">
                     <div class="card-title">SpaceX Starship</div>
-                    <div class="card-subtext">Integrated heavy reusable system.</div>
+                    <div class="card-desc">Stainless steel super-heavy stack. Study focus: Thermal protection tiles and Raptor plumbing.</div>
                 </div>
-                <div class="selector-card" data-model="sls">
+                <div class="selector-card" data-vehicle="sls">
                     <div class="card-title">NASA SLS Block 1</div>
-                    <div class="card-subtext">Deep space heavy lift with twin SRBs.</div>
+                    <div class="card-desc">Deep space launch system. Study focus: Solid rocket boosters (SRBs) and cryogenic core design.</div>
                 </div>
-                <div class="selector-card" data-model="lvm3">
+                <div class="selector-card" data-vehicle="lvm3">
                     <div class="card-title">ISRO LVM3-M4</div>
-                    <div class="card-subtext">India's heavy lifter. Dual S200 boosters.</div>
+                    <div class="card-desc">Heavy lift vehicle. Study focus: L110 core, S200 solid boosters, and C25 cryogenic stage.</div>
                 </div>
             </div>
 
-            <div class="panel-title" style="margin-top: 8px;">2. Engine Configuration</div>
-            <div class="section-group" id="engine-list">
-                <div class="selector-card active" data-engine="std">
-                    <div class="card-title">Nominal Engine Suite</div>
-                    <div class="card-subtext">Default cluster configuration.</div>
-                </div>
-                <div class="selector-card" data-engine="high">
-                    <div class="card-title">High-Thrust Boost</div>
-                    <div class="card-subtext">+35% chamber pressure. Maximum lift.</div>
-                </div>
-                <div class="selector-card" data-engine="efficiency">
-                    <div class="card-title">Deep Space Vacuum</div>
-                    <div class="card-subtext">High expansion Ratio nozzle. Orbit cert.</div>
-                </div>
+            <div class="panel-title">2. Render Mode</div>
+            <div class="button-grid">
+                <button class="mode-btn active" data-mode="solid">Solid</button>
+                <button class="mode-btn" data-mode="xray">X-Ray (Internal)</button>
             </div>
 
-            <div class="panel-title" style="margin-top: 8px;">3. Internal Inspection</div>
-            <div class="section-group" id="inspection-list">
-                <div class="selector-card active" data-section="all">
-                    <div class="card-title">Full Vehicle View</div>
-                    <div class="card-subtext">Render external assembly and fairing.</div>
-                </div>
-                <div class="selector-card" data-section="avionics">
-                    <div class="card-title">Nose Cone & Avionics</div>
-                    <div class="card-subtext">Sensors, recovery chutes, and GPS.</div>
-                </div>
-                <div class="selector-card" data-section="controller">
-                    <div class="card-title">ESP32 Flight Controller</div>
-                    <div class="card-subtext">Core MCU processing and IMU suite.</div>
-                </div>
-                <div class="selector-card" data-section="battery">
-                    <div class="card-title">Lithium Battery Array</div>
-                    <div class="card-subtext">Dual-redundant flight power system.</div>
-                </div>
-                <div class="selector-card" data-section="motor">
-                    <div class="card-title">Solid Motor / Stage 1</div>
-                    <div class="card-subtext">Primary combustion and nozzle geometry.</div>
-                </div>
+            <div class="slider-container">
+                <label for="explode-slider">Explode View: <span id="explode-val">0%</span></label>
+                <input type="range" id="explode-slider" min="0" max="100" value="0">
             </div>
+
+            <div class="panel-title">3. Sub-System Details</div>
+            <div class="section-group" id="system-tabs">
+                <button class="render-btn active" data-tab="materials">Materials & Structure</button>
+                <button class="render-btn" data-tab="sensors">Sensors & Guidance</button>
+                <button class="render-btn" data-tab="cameras">Optics & Payload</button>
+                <button class="render-btn" data-tab="fuel">Propulsion & Fuel</button>
+            </div>
+
+            <div id="info-box" class="info-card">
+                <h4>Materials & Structure</h4>
+                <p>Select any stage from the 3D viewport to inspect its specific structural composition, or study the active vehicle's primary framework below:</p>
+                <ul>
+                    <li><strong>Primary Alloy:</strong> Aluminum-Lithium 2195 (High strength-to-weight ratio).</li>
+                    <li><strong>Thermal Protection:</strong> Cork-based ablative layer for atmospheric reentry.</li>
+                    <li><strong>Interstage Unit:</strong> Carbon-fiber composite truss ring with pneumatic pushers.</li>
+                </ul>
+            </div>
+
         </div>
 
         <div id="viewport-container">
             <canvas id="canvas3d"></canvas>
-            
-            <div id="stop-overlay">
-                <button id="stop-flight-btn" class="control-btn abort">STOP SIMULATION</button>
-            </div>
-        </div>
-
-        <div id="telemetry-sidebar">
-            <div class="panel-title">Flight Telemetry</div>
-            <div class="specs-grid">
-                <div class="spec-card">
-                    <div class="spec-label">ALTITUDE</div>
-                    <div class="spec-value" id="ui-alt">0.0 m</div>
-                </div>
-                <div class="spec-card">
-                    <div class="spec-label">VELOCITY</div>
-                    <div class="spec-value" id="ui-vel">0.0 m/s</div>
-                </div>
-                <div class="spec-card">
-                    <div class="spec-label">TWR</div>
-                    <div class="spec-value" id="ui-twr">1.48</div>
-                </div>
-                <div class="spec-card">
-                    <div class="spec-label">DELTA-V</div>
-                    <div class="spec-value" id="ui-dv">9,300 m/s</div>
-                </div>
-            </div>
-
-            <div id="flight-summary" class="summary-banner">
-                <div class="panel-title" style="color: #58a6ff; border-color: #58a6ff;">Last Flight Summary</div>
-                <div style="font-size: 11px; margin-top: 6px;">
-                    Peak Altitude:<br>
-                    <span class="summary-value" id="sum-alt">0.0 m</span><br><br>
-                    Peak Velocity:<br>
-                    <span class="summary-value" id="sum-vel">0.0 m/s</span>
-                </div>
-            </div>
-
-            <div class="panel-title" style="margin-top: 8px;">Flight Controls</div>
-            <div class="button-grid">
-                <button id="launch-btn" class="control-btn">IGNITE</button>
-                <button id="pause-btn" class="control-btn pause">PAUSE</button>
-                <button id="restart-btn" class="control-btn secondary" style="grid-column: span 2;">ABORT & RECENTER</button>
-            </div>
-
-            <div class="panel-title" style="margin-top: 8px;">System Config</div>
-            <div class="toggle-container">
-                <span>Trajectory Trace</span>
-                <div class="toggle-switch active" id="toggle-trace"></div>
-            </div>
-            <div class="toggle-container">
-                <span>Engine Audio Simulation</span>
-                <div class="toggle-switch active" id="toggle-audio"></div>
-            </div>
-            <div class="toggle-container">
-                <span>Engines Active</span>
-                <div class="toggle-switch active" id="toggle-engine-switch"></div>
-            </div>
-
-            <div class="panel-title" style="margin-top: 8px;">Orbit Instructions</div>
-            <div style="font-size: 10px; color: #8b949e; line-height: 1.5;">
-                <strong>Rotate:</strong> Left Click + Drag<br>
-                <strong>Pan:</strong> Right Click + Drag<br>
-                <strong>Zoom:</strong> Scroll Wheel
-            </div>
         </div>
     </div>
 
     <script>
-        const ROCKETS = {
-            falcon9: { name: 'SpaceX Falcon 9', height: 16, baseTwr: 1.48, dv: 9300, structure: 'slender' },
-            starship: { name: 'SpaceX Starship', height: 18, baseTwr: 1.55, dv: 12000, structure: 'wide-cone' },
-            sls: { name: 'NASA SLS Block 1', height: 20, baseTwr: 1.39, dv: 10500, structure: 'twin-booster' },
-            lvm3: { name: 'ISRO LVM3-M4', height: 17.5, baseTwr: 1.35, dv: 9800, structure: 's200-boosters' }
+        const VEHICLES = {
+            falcon9: {
+                name: "SpaceX Falcon 9",
+                materials: {
+                    alloy: "Aluminum-Lithium 2195 (Fuselage)",
+                    insulation: "Phenolic Resin / Cork Ablative",
+                    interstage: "Carbon-Fiber Composite Truss"
+                },
+                sensors: "Redundant Honeywell IMU, GPS/GNSS arrays, dual-string flight computers",
+                cameras: "Exterior landing leg cameras, stage separation tracking optics",
+                fuel: "LOX (Liquid Oxygen) & RP-1 (Rocket Grade Kerosene). 9x Merlin 1D Engines"
+            },
+            starship: {
+                name: "SpaceX Starship",
+                materials: {
+                    alloy: "304L Cryogenic Stainless Steel",
+                    insulation: "Hexagonal Silica Ceramic Thermal Tiles",
+                    interstage: "Hot-gas thruster reaction control system"
+                },
+                sensors: "Solid-state laser gyro IMU, startracker navigation pods",
+                cameras: "High-definition wide field cargo cameras, optical docking sensors",
+                fuel: "LOX (Liquid Oxygen) & LCH4 (Liquid Methane). 6x Raptor Engines"
+            },
+            sls: {
+                name: "NASA SLS Block 1",
+                materials: {
+                    alloy: "Aluminum 2219 (Core stage)",
+                    insulation: "Spray-on Foam Insulation (SOFI) over composite",
+                    interstage: "Metallic interstage with frangible joint"
+                },
+                sensors: "Inertial Navigation Units (INUs), deep-space transponders",
+                cameras: "Orion Crew Module optical sensors, umbilical cameras",
+                fuel: "Core: LOX/LH2 (Liquid Hydrogen). Boosters: Polybutadiene Acrylonitrile (PBAN)"
+            },
+            lvm3: {
+                name: "ISRO LVM3-M4",
+                materials: {
+                    alloy: "High-strength Aluminum Alloy for L110 core",
+                    insulation: "Glass-phenolic lining for S200 solid motors",
+                    interstage: "Rigid metallic ring with pyrotechnic separation"
+                },
+                sensors: "Navigation Electronics Package (NEP), Ring Laser Gyro (RLG)",
+                cameras: "Fairing jettison monitoring cameras, payload interface sensors",
+                fuel: "Core: N2O4 & UH25 / MMH. Boosters: Hydroxyl-Terminated Polybutadiene (HTPB)"
+            }
         };
-
-        const ENGINES = {
-            std: { name: 'Nominal Suite', twrMultiplier: 1.0, smokeColor: 0xffa500, scale: 1.0, nozzles: 9 },
-            high: { name: 'High-Thrust Boost', twrMultiplier: 1.35, smokeColor: 0xff4500, scale: 1.3, nozzles: 9 },
-            efficiency: { name: 'Deep Space Vacuum', twrMultiplier: 0.85, smokeColor: 0x88ddff, scale: 0.9, nozzles: 1 }
-        };
-
-        const canvas = document.getElementById('canvas3d');
-        const container = document.getElementById('viewport-container');
-        const mainContainer = document.getElementById('main-container');
 
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x030406);
-        scene.fog = new THREE.FogExp2(0x05080f, 0.008);
+        scene.background = new THREE.Color(0x05070a);
+        scene.fog = new THREE.FogExp2(0x0a0f18, 0.015);
 
-        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 2000);
-        camera.position.set(25, 12, 40);
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth/window.innerHeight, 0.1, 1000);
+        camera.position.set(15, 12, 25);
 
-        const renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, alpha: false, powerPreference: "high-performance" });
-        renderer.setSize(container.clientWidth, container.clientHeight);
+        const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('canvas3d'), antialias: true, alpha: false });
+        renderer.setSize(document.getElementById('viewport-container').clientWidth, document.getElementById('viewport-container').clientHeight);
         renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
         const controls = new THREE.OrbitControls(camera, renderer.domElement);
         controls.enableDamping = true;
         controls.dampingFactor = 0.05;
-        controls.minDistance = 5;
-        controls.maxDistance = 150;
-        controls.target.set(0, 5, 0);
 
-        scene.add(new THREE.AmbientLight(0xffffff, 0.4));
-        const dirLight = new THREE.DirectionalLight(0xfffdf4, 2.5);
-        dirLight.position.set(45, 60, 40);
-        dirLight.castShadow = true;
-        dirLight.shadow.mapSize.set(2048, 2048);
-        scene.add(dirLight);
-
-        const rimLight = new THREE.DirectionalLight(0x90c0ff, 0.8);
-        rimLight.position.set(-30, 20, -30);
+        // Studio lighting setup for engineering inspection
+        const ambient = new THREE.AmbientLight(0xffffff, 0.6);
+        scene.add(ambient);
+        const keyLight = new THREE.DirectionalLight(0xfffdf4, 1.8);
+        keyLight.position.set(20, 30, 20);
+        scene.add(keyLight);
+        const fillLight = new THREE.DirectionalLight(0x8bc34a, 0.4);
+        fillLight.position.set(-20, 10, -10);
+        scene.add(fillLight);
+        const rimLight = new THREE.DirectionalLight(0x03a9f4, 0.8);
+        rimLight.position.set(0, -20, -20);
         scene.add(rimLight);
 
-        const platformGroup = new THREE.Group();
-        scene.add(platformGroup);
-        const padMesh = new THREE.Mesh(
-            new THREE.CylinderGeometry(14, 16, 0.8, 64),
-            new THREE.MeshStandardMaterial({ color: 0x272a30, roughness: 0.8, metalness: 0.2 })
-        );
-        padMesh.position.y = -0.4;
-        padMesh.receiveShadow = true;
-        platformGroup.add(padMesh);
+        const rocketRoot = new THREE.Group();
+        scene.add(rocketRoot);
 
-        const gridHelper = new THREE.GridHelper(28, 28, 0x444d56, 0x30363d);
-        gridHelper.position.y = 0.01;
-        platformGroup.add(gridHelper);
+        let activeVehicle = 'falcon9';
+        let renderMode = 'solid';
+        let currentGroup = null;
 
-        const rocketGroup = new THREE.Group();
-        scene.add(rocketGroup);
-
-        let tracePoints = [];
-        let traceLine = null;
-        let showTrace = true;
-        let audioCtx = null, audioGain = null, audioOsc = null, enableAudio = true, isPlayingAudio = false;
-        let activeModel = 'falcon9', activeEngine = 'std', activeInspection = 'all', enginesActive = true;
-        let isLaunched = false, isPaused = false, flightTime = 0, altitude = 0, velocity = 0, pitch = 0;
-        let peakAltitude = 0, peakVelocity = 0, hasFlightData = false;
-
-        function initAudio() {
-            if (audioCtx) return;
-            audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-            audioGain = audioCtx.createGain();
-            audioGain.gain.setValueAtTime(0, audioCtx.currentTime);
-            audioGain.connect(audioCtx.destination);
-        }
-
-        function startAudio() {
-            if (!enableAudio || !enginesActive) return;
-            initAudio();
-            if (isPlayingAudio) return;
-            audioOsc = audioCtx.createOscillator();
-            audioOsc.type = 'sawtooth';
-            audioOsc.frequency.setValueAtTime(35, audioCtx.currentTime);
-            const filter = audioCtx.createBiquadFilter();
-            filter.type = 'lowpass';
-            filter.frequency.setValueAtTime(120, audioCtx.currentTime);
-            audioOsc.connect(filter);
-            filter.connect(audioGain);
-            audioOsc.start();
-            audioGain.gain.setTargetAtTime(0.18, audioCtx.currentTime, 0.4);
-            isPlayingAudio = true;
-        }
-
-        function stopAudio() {
-            if (!isPlayingAudio || !audioGain) return;
-            audioGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.2);
-            setTimeout(() => {
-                if (audioOsc) { audioOsc.stop(); audioOsc.disconnect(); audioOsc = null; }
-                isPlayingAudio = false;
-            }, 250);
-        }
-
-        function applyInspectionView(modelObj, mode) {
-            modelObj.traverse(child => {
-                if (!child.isMesh || child.name === 'flameCore' || child.name === 'flameOuter') return;
-                if (mode === 'all') {
-                    child.visible = true;
-                    return;
-                }
-                const n = child.name.toLowerCase();
-                if (mode === 'avionics') {
-                    child.visible = n.includes('nose') || n.includes('avionic') || n.includes('camera') || child.position.y > 14;
-                } else if (mode === 'controller') {
-                    child.visible = n.includes('esp32') || n.includes('controller') || n.includes('imu') || (child.position.y > 11 && child.position.y <= 14);
-                } else if (mode === 'battery') {
-                    child.visible = n.includes('battery') || n.includes('power') || (child.position.y > 6 && child.position.y <= 11);
-                } else if (mode === 'motor') {
-                    child.visible = n.includes('motor') || n.includes('nozzle') || n.includes('booster') || child.position.y <= 6;
-                }
-            });
-        }
-
-        function attachFlame(engineConfig) {
-            const oldFlame = rocketGroup.getObjectByName('flameGroup');
-            if (oldFlame) rocketGroup.remove(oldFlame);
-
-            const flameGroup = new THREE.Group();
-            flameGroup.name = 'flameGroup';
-
-            const flameGeo = new THREE.ConeGeometry(0.6 * engineConfig.scale, 3.5 * engineConfig.scale, 16);
-            flameGeo.translate(0, -2.0, 0);
-            const flame = new THREE.Mesh(flameGeo, new THREE.MeshBasicMaterial({ color: 0x88ddff, transparent: true, opacity: 0 }));
-            flame.name = 'flameCore';
-            flameGroup.add(flame);
-
-            const flameGeoOuter = new THREE.ConeGeometry(1.1 * engineConfig.scale, 5.0 * engineConfig.scale, 16);
-            flameGeoOuter.translate(0, -2.5, 0);
-            const flameOuter = new THREE.Mesh(flameGeoOuter, new THREE.MeshBasicMaterial({ color: engineConfig.smokeColor, transparent: true, opacity: 0 }));
-            flameOuter.name = 'flameOuter';
-            flameGroup.add(flameOuter);
-
-            rocketGroup.add(flameGroup);
-        }
-
-        function createPrecisionNozzle(baseRadius, tipRadius, height) {
-            const group = new THREE.Group();
-
-            const matNozzle = new THREE.MeshStandardMaterial({
-                color: 0x3b4252,
-                metalness: 0.9,
-                roughness: 0.25,
-                emissive: 0x11161d,
-                emissiveIntensity: 0.4
-            });
-
-            const bellGeo = new THREE.CylinderGeometry(baseRadius, tipRadius, height, 32);
-            bellGeo.translate(0, -height / 2, 0);
-            const bellMesh = new THREE.Mesh(bellGeo, matNozzle);
-            bellMesh.castShadow = true;
-            group.add(bellMesh);
-
-            const throatGeo = new THREE.CylinderGeometry(baseRadius * 0.7, tipRadius * 0.8, height * 0.8, 16);
-            throatGeo.translate(0, -height / 2, 0);
-            const throatMesh = new THREE.Mesh(throatGeo, new THREE.MeshBasicMaterial({ color: 0x1e222a }));
-            group.add(throatMesh);
-
-            return group;
-        }
-
-        function rebuildRocket() {
-            while (rocketGroup.children.length > 0) rocketGroup.remove(rocketGroup.children[0]);
-            const matBody = new THREE.MeshStandardMaterial({ color: 0xeef2f8, metalness: 0.3, roughness: 0.2 });
-            const matTrim = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.7, roughness: 0.3 });
-            const matDark = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 });
-            const matOrange = new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.7, metalness: 0.1 });
-            const matBlack = new THREE.MeshStandardMaterial({ color: 0x020617, roughness: 0.8 });
-
-            const spec = ROCKETS[activeModel];
-            const engineConfig = ENGINES[activeEngine];
-
-            if (spec.structure === 'slender') {
-                const booster = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 11, 32), matBody);
-                booster.position.y = 5.5; booster.castShadow = true; booster.name = 'Motor_Stage1'; rocketGroup.add(booster);
-                const band = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 1.0, 32), matBlack);
-                band.position.y = 10.5; band.name = 'Battery_Ring'; rocketGroup.add(band);
-                const interstage = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.8, 32), matTrim);
-                interstage.position.y = 11.4; interstage.name = 'ESP32_Bay'; rocketGroup.add(interstage);
-                const secondStage = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 3.5, 32), matBody);
-                secondStage.position.y = 13.5; secondStage.name = 'ESP32_Stage'; rocketGroup.add(secondStage);
-                const fairing = new THREE.Mesh(new THREE.ConeGeometry(0.85, 2.5, 32), matBody);
-                fairing.position.y = 16.5; fairing.name = 'NoseCone_Fairing'; rocketGroup.add(fairing);
-                const finGeo = new THREE.BoxGeometry(0.1, 0.8, 0.8);
-                [-1, 1].forEach(x => [-1, 1].forEach(z => {
-                    const fin = new THREE.Mesh(finGeo, matTrim);
-                    fin.position.set(x * 0.9, 11.2, z * 0.9);
-                    rocketGroup.add(fin);
-                }));
-            } else if (spec.structure === 'wide-cone') {
-                const matSteel = new THREE.MeshStandardMaterial({ color: 0x94a3b8, metalness: 0.8, roughness: 0.3 });
-                const body = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 12, 32), matSteel);
-                body.position.y = 6; body.castShadow = true; body.name = 'Motor_Starship'; rocketGroup.add(body);
-                const nose = new THREE.Mesh(new THREE.ConeGeometry(1.6, 5, 32), matSteel);
-                nose.position.y = 14.5; nose.name = 'NoseCone_Starship'; rocketGroup.add(nose);
-                const fin1 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 1.5), matSteel);
-                fin1.position.set(1.8, 4, 0); rocketGroup.add(fin1);
-                const fin2 = new THREE.Mesh(new THREE.BoxGeometry(0.2, 3, 1.5), matSteel);
-                fin2.position.set(-1.8, 4, 0); rocketGroup.add(fin2);
-            } else if (spec.structure === 'twin-booster') {
-                const core = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 14, 32), matBody);
-                core.position.y = 7; core.castShadow = true; core.name = 'Motor_Core'; rocketGroup.add(core);
-                const bL = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 24), matOrange);
-                bL.position.set(-1.6, 5, 0); bL.name = 'Booster_L'; rocketGroup.add(bL);
-                const bR = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 10, 24), matOrange);
-                bR.position.set(1.6, 5, 0); bR.name = 'Booster_R'; rocketGroup.add(bR);
-                const upper = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 3, 32), matTrim);
-                upper.position.y = 15.5; upper.name = 'Avionics_Upper'; rocketGroup.add(upper);
-                const cone = new THREE.Mesh(new THREE.ConeGeometry(1.1, 2, 32), matTrim);
-                cone.position.y = 18; cone.name = 'NoseCone_Orion'; rocketGroup.add(cone);
-            } else if (spec.structure === 's200-boosters') {
-                const core = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 1.0, 12, 32), matBody);
-                core.position.y = 6; core.castShadow = true; core.name = 'Motor_L110'; rocketGroup.add(core);
-                const sL = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 10, 24), matDark);
-                sL.position.set(-1.3, 5, 0); sL.name = 'Booster_S200_L'; rocketGroup.add(sL);
-                const sR = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 10, 24), matDark);
-                sR.position.set(1.3, 5, 0); sR.name = 'Booster_S200_R'; rocketGroup.add(sR);
-                const cryo = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 3, 32), matTrim);
-                cryo.position.y = 13.5; cryo.name = 'ESP32_C25'; rocketGroup.add(cryo);
-                const cone = new THREE.Mesh(new THREE.ConeGeometry(1.0, 2.5, 32), matBody);
-                cone.position.y = 16.2; cone.name = 'NoseCone_LVM3'; rocketGroup.add(cone);
-            }
-
-            const nozzleGroup = new THREE.Group();
-            nozzleGroup.position.y = -0.5;
-
-            if (engineConfig.nozzles === 1) {
-                const n = createPrecisionNozzle(0.4, 0.8, 1.4);
-                n.name = 'Nozzle_Vac';
-                nozzleGroup.add(n);
-            } else {
-                const clusterRadius = 0.45;
-                for (let i = 0; i < 9; i++) {
-                    const a = (i / 9) * Math.PI * 2;
-                    const n = createPrecisionNozzle(0.18, 0.38, 1.1);
-                    n.position.set(Math.cos(a) * clusterRadius, 0, Math.sin(a) * clusterRadius);
-                    n.name = 'Nozzle_' + i;
-                    nozzleGroup.add(n);
-                }
-            }
-            rocketGroup.add(nozzleGroup);
-            attachFlame(engineConfig);
-            applyInspectionView(rocketGroup, activeInspection);
-            resetRocketState();
-        }
-
-        function updateSummaryBanner() {
-            const banner = document.getElementById('flight-summary');
-            if (hasFlightData) {
-                document.getElementById('sum-alt').textContent = peakAltitude.toFixed(1) + " m";
-                document.getElementById('sum-vel').textContent = peakVelocity.toFixed(1) + " m/s";
-                banner.classList.add('visible');
-            } else {
-                banner.classList.remove('visible');
-            }
-        }
-
-        function resetRocketState() {
-            if (altitude > 5 || velocity > 5) {
-                peakAltitude = Math.max(peakAltitude, altitude);
-                peakVelocity = Math.max(peakVelocity, velocity);
-                hasFlightData = true;
-            }
-            updateSummaryBanner();
-
-            isLaunched = false; isPaused = false; flightTime = 0; altitude = 0; velocity = 0; pitch = 0;
-            document.getElementById('mission-status').textContent = "STATUS: PRE-LAUNCH PAD";
-            document.getElementById('mission-status').style.color = "#a371f7";
-            document.getElementById('launch-btn').textContent = "IGNITE";
-            document.getElementById('pause-btn').textContent = "PAUSE";
-            rocketGroup.rotation.set(0, 0, 0);
-            rocketGroup.position.set(0, 0, 0);
-            platformGroup.position.set(0, 0, 0);
-            document.getElementById('ui-alt').textContent = "0.0 m";
-            document.getElementById('ui-vel').textContent = "0.0 m/s";
-            controls.target.set(0, 5, 0);
-
-            const flameGroup = rocketGroup.getObjectByName('flameGroup');
-            if (flameGroup) flameGroup.traverse(c => { if (c.isMesh) c.material.opacity = 0; });
-
-            stopAudio();
-            clearTrace();
-            updateTelemetry();
-        }
-
-        function fullMissionReset() {
-            peakAltitude = 0; peakVelocity = 0; hasFlightData = false;
-            exitFullscreenMode();
-            resetRocketState();
-        }
-
-        function enterFullscreenMode() {
-            if (!mainContainer.classList.contains('fullscreen')) {
-                mainContainer.classList.add('fullscreen');
-                setTimeout(() => {
-                    camera.aspect = container.clientWidth / container.clientHeight;
-                    camera.updateProjectionMatrix();
-                    renderer.setSize(container.clientWidth, container.clientHeight);
-                }, 300);
-            }
-        }
-
-        function exitFullscreenMode() {
-            if (mainContainer.classList.contains('fullscreen')) {
-                mainContainer.classList.remove('fullscreen');
-                setTimeout(() => {
-                    camera.aspect = container.clientWidth / container.clientHeight;
-                    camera.updateProjectionMatrix();
-                    renderer.setSize(container.clientWidth, container.clientHeight);
-                }, 300);
-            }
-        }
-
-        function updateTelemetry() {
-            const spec = ROCKETS[activeModel];
-            const eng = ENGINES[activeEngine];
-            document.getElementById('ui-twr').textContent = enginesActive ? (spec.baseTwr * eng.twrMultiplier).toFixed(2) : "0.00";
-            document.getElementById('ui-dv').textContent = enginesActive ? Math.round(spec.dv * eng.twrMultiplier) + " m/s" : "0 m/s";
-        }
-
-        function clearTrace() {
-            tracePoints = [];
-            if (traceLine) { scene.remove(traceLine); traceLine.geometry.dispose(); traceLine = null; }
-        }
-
-        function updateTrace(newPos) {
-            if (!showTrace) return;
-            tracePoints.push(newPos.clone());
-            if (tracePoints.length > 300) tracePoints.shift();
-            if (tracePoints.length < 2) return;
-            if (traceLine) { scene.remove(traceLine); traceLine.geometry.dispose(); }
-            traceLine = new THREE.Line(
-                new THREE.BufferGeometry().setFromPoints(tracePoints),
-                new THREE.LineBasicMaterial({ color: 0x58a6ff })
-            );
-            scene.add(traceLine);
-        }
-
-        document.querySelectorAll('#model-list .selector-card').forEach(card => {
-            card.addEventListener('click', () => {
-                document.querySelectorAll('#model-list .selector-card').forEach(c => c.classList.remove('active'));
-                card.classList.add('active');
-                activeModel = card.getAttribute('data-model');
-                rebuildRocket();
-                updateTelemetry();
-            });
-        });
-
-        document.querySelectorAll('#engine-list .selector-card').forEach(card => {
-            card.addEventListener('click', () => {
-                document.querySelectorAll('#engine-list .selector-card').forEach(c => c.classList.remove('active'));
-                card.classList.add('active');
-                activeEngine = card.getAttribute('data-engine');
-                rebuildRocket();
-                updateTelemetry();
-            });
-        });
-
-        document.querySelectorAll('#inspection-list .selector-card').forEach(card => {
-            card.addEventListener('click', () => {
-                document.querySelectorAll('#inspection-list .selector-card').forEach(c => c.classList.remove('active'));
-                card.classList.add('active');
-                activeInspection = card.getAttribute('data-section');
-                applyInspectionView(rocketGroup, activeInspection);
-            });
-        });
-
-        document.getElementById('launch-btn').addEventListener('click', () => {
-            if (!enginesActive && !isLaunched) { alert("Cannot ignite: Engines are switched off!"); return; }
-            if (!isLaunched) {
-                isLaunched = true; isPaused = false;
-                document.getElementById('mission-status').textContent = "STATUS: ASCENT PHASE";
-                document.getElementById('mission-status').style.color = "#3fb950";
-                document.getElementById('launch-btn').textContent = "THRUSTING";
-                startAudio();
-                enterFullscreenMode();
-            }
-        });
-
-        document.getElementById('pause-btn').addEventListener('click', () => {
-            if (!isLaunched) return;
-            isPaused = !isPaused;
-            const statusEl = document.getElementById('mission-status');
-            if (isPaused) {
-                statusEl.textContent = "STATUS: PAUSED"; statusEl.style.color = "#d29922";
-                document.getElementById('pause-btn').textContent = "RESUME"; stopAudio();
-            } else {
-                statusEl.textContent = "STATUS: ASCENT PHASE"; statusEl.style.color = "#3fb950";
-                document.getElementById('pause-btn').textContent = "PAUSE"; startAudio();
-            }
-        });
-
-        document.getElementById('restart-btn').addEventListener('click', fullMissionReset);
-        document.getElementById('stop-flight-btn').addEventListener('click', () => { exitFullscreenMode(); resetRocketState(); });
-        document.getElementById('toggle-trace').addEventListener('click', (e) => { showTrace = !showTrace; e.target.classList.toggle('active', showTrace); if (!showTrace) clearTrace(); });
-        document.getElementById('toggle-audio').addEventListener('click', (e) => { enableAudio = !enableAudio; e.target.classList.toggle('active', enableAudio); if (!enableAudio) stopAudio(); });
-        document.getElementById('toggle-engine-switch').addEventListener('click', (e) => {
-            enginesActive = !enginesActive;
-            e.target.classList.toggle('active', enginesActive);
-            if (!enginesActive) {
-                stopAudio();
-                const fg = rocketGroup.getObjectByName('flameGroup');
-                if (fg) fg.traverse(c => { if (c.isMesh) c.material.opacity = 0; });
-                document.getElementById('mission-status').textContent = "STATUS: ENGINES CUT OFF";
-                document.getElementById('mission-status').style.color = "#da3633";
-            } else if (isLaunched) {
-                document.getElementById('mission-status').textContent = "STATUS: ASCENT PHASE";
-                document.getElementById('mission-status').style.color = "#3fb950";
-                startAudio();
-            }
-            updateTelemetry();
-        });
-
-        const clock = new THREE.Clock();
-        function animate() {
-            requestAnimationFrame(animate);
-            const delta = Math.min(clock.getDelta(), 0.1);
-
-            if (isLaunched && !isPaused && enginesActive && altitude < 50000) {
-                flightTime += delta;
-                const mins = Math.floor(flightTime / 60).toString().padStart(2, '0');
-                const secs = Math.floor(flightTime % 60).toString().padStart(2, '0');
-                document.getElementById('sim-time').textContent = `TIME: 00:${mins}:${secs}`;
-
-                const spec = ROCKETS[activeModel], eng = ENGINES[activeEngine];
-                const netAcc = (spec.baseTwr * eng.twrMultiplier * 9.81) - 3.8;
-                velocity += netAcc * delta;
-                altitude += velocity * delta;
-
-                if (velocity > 15 && pitch < 0.6) { pitch += delta * 0.08; rocketGroup.rotation.z = -pitch; }
-
-                const vx = Math.sin(pitch) * altitude;
-                rocketGroup.position.set(vx * 0.08, altitude * 0.08, 0);
-
-                const tx = rocketGroup.position.x, ty = rocketGroup.position.y + 5, tz = rocketGroup.position.z;
-                controls.target.set(tx, ty, tz);
-                camera.position.set(tx + 25, ty + 12, tz + 40);
-
-                if (altitude < 600) platformGroup.position.y = -altitude * 0.08;
-                document.getElementById('ui-alt').textContent = altitude.toFixed(1) + " m";
-                document.getElementById('ui-vel').textContent = velocity.toFixed(1) + " m/s";
-
-                const fg = rocketGroup.getObjectByName('flameGroup');
-                if (fg) {
-                    const core = fg.getObjectByName('flameCore'), outer = fg.getObjectByName('flameOuter');
-                    if (core && outer) {
-                        core.material.opacity = 0.95 + Math.random() * 0.05;
-                        outer.material.opacity = 0.75 + Math.random() * 0.2;
-                        outer.scale.y = 1 + Math.random() * 0.5 * eng.scale;
+        function updateMaterials(mode) {
+            rocketRoot.traverse(child => {
+                if(child.isMesh) {
+                    if(mode === 'xray') {
+                        child.material.transparent = true;
+                        child.material.opacity = 0.25;
+                        child.material.wireframe = false;
+                        if(!child.userData.originalMaterial) child.userData.originalMaterial = child.material;
+                    } else {
+                        child.material.transparent = false;
+                        child.material.opacity = 1.0;
+                        child.material.wireframe = false;
                     }
                 }
-                if (audioOsc) audioOsc.frequency.setTargetAtTime(35 + Math.min(velocity * 1.5, 90), audioCtx.currentTime, 0.1);
-                updateTrace(rocketGroup.position);
-            } else if (isLaunched && !enginesActive && altitude > 0) {
-                altitude = Math.max(0, altitude - 40 * delta);
-                document.getElementById('ui-alt').textContent = altitude.toFixed(1) + " m";
-                document.getElementById('ui-vel').textContent = Math.max(0, velocity - 9.8 * delta).toFixed(1) + " m/s";
-                stopAudio();
+            });
+        }
+
+        function createStage(radius, height, yPos, color, name, isEngine = false) {
+            const geo = isEngine ? new THREE.ConeGeometry(radius, height, 16) : new THREE.CylinderGeometry(radius, radius, height, 32);
+            geo.translate(0, yPos, 0);
+            
+            const mat = new THREE.MeshStandardMaterial({
+                color: color,
+                roughness: 0.3,
+                metalness: 0.7,
+                polygonOffset: true,
+                polygonOffsetFactor: 1,
+                polygonOffsetUnits: 1
+            });
+
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.name = name;
+            mesh.userData = { basePos: yPos.clone ? yPos.clone() : new THREE.Vector3(0, yPos, 0), originalColor: color };
+            
+            // Add wireframe edge overlay
+            const wireGeo = new THREE.EdgesGeometry(geo);
+            const wireMat = new THREE.LineBasicMaterial({ color: 0x30363d, linewidth: 1 });
+            const line = new THREE.LineSegments(wireGeo, wireMat);
+            mesh.add(line);
+
+            return mesh;
+        }
+
+        function buildModel(key) {
+            while(rocketRoot.children.length > 0) rocketRoot.remove(rocketRoot.children[0]);
+            currentGroup = new THREE.Group();
+
+            if(key === 'falcon9') {
+                currentGroup.add(createStage(0.85, 3.0, 14.5, 0xdcfce7, "Stage2_Payload", true));
+                currentGroup.add(createStage(0.9, 11.0, 5.0, 0xf1f5f9, "Stage1_Tank"));
+                const engineGroup = new THREE.Group();
+                for(let i=0; i<9; i++) {
+                    const a = (i/9) * Math.PI * 2;
+                    const n = createStage(0.15, 1.2, -0.6, 0x475569, "MerlinEngine_"+i, true);
+                    n.position.set(Math.cos(a)*0.35, -0.5, Math.sin(a)*0.35);
+                    engineGroup.add(n);
+                }
+                currentGroup.add(engineGroup);
+            } else if(key === 'starship') {
+                currentGroup.add(createStage(1.5, 5.0, 15.0, 0xcbd5e1, "Ship_Nose", true));
+                currentGroup.add(createStage(1.5, 11.0, 4.0, 0x94a3b8, "SuperHeavy_Booster"));
+                const boosterEng = new THREE.Group();
+                for(let i=0; i<6; i++) {
+                    const a = (i/6) * Math.PI * 2;
+                    const n = createStage(0.2, 1.5, -0.6, 0x64748b, "RaptorEngine_"+i, true);
+                    n.position.set(Math.cos(a)*0.5, -0.5, Math.sin(a)*0.5);
+                    boosterEng.add(n);
+                }
+                currentGroup.add(boosterEng);
+            } else if(key === 'sls') {
+                currentGroup.add(createStage(0.8, 4.0, 15.0, 0xffedd5, "OrionStage", true));
+                currentGroup.add(createStage(1.1, 12.0, 3.0, 0xf8fafc, "CoreStage"));
+                const srbL = createStage(0.6, 12.0, 3.0, 0xca8a04, "SRB_Left");
+                srbL.position.x = -1.5;
+                const srbR = createStage(0.6, 12.0, 3.0, 0xca8a04, "SRB_Right");
+                srbR.position.x = 1.5;
+                currentGroup.add(srbL, srbR);
+            } else if(key === 'lvm3') {
+                currentGroup.add(createStage(0.9, 4.0, 15.0, 0xe0f2fe, "CryoStage", true));
+                currentGroup.add(createStage(1.0, 8.0, 5.0, 0x0284c7, "CoreLiquidStage"));
+                const s200L = createStage(0.7, 10.0, 4.0, 0x1e293b, "S200_Left");
+                s200L.position.x = -1.4;
+                const s200R = createStage(0.7, 10.0, 4.0, 0x1e293b, "S200_Right");
+                s200R.position.x = 1.4;
+                currentGroup.add(s200L, s200R);
             }
 
+            rocketRoot.add(currentGroup);
+            updateMaterials(renderMode);
+        }
+
+        // Raycasting for interactive inspection
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+
+        window.addEventListener('click', (e) => {
+            const rect = document.getElementById('viewport-container').getBoundingClientRect();
+            mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+            mouse.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+            
+            raycaster.setFromCamera(mouse, camera);
+            const intersects = raycaster.intersectObjects(rocketRoot.children, true);
+            
+            if(intersects.length > 0) {
+                const hitNode = intersects[0].object;
+                updateInspectorUI(hitNode.name);
+            }
+        });
+
+        function updateInspectorUI(partName) {
+            const infoBox = document.getElementById('info-box');
+            infoBox.innerHTML = `<h4>Inspecting: ${partName}</h4>`;
+            if(partName.includes('Engine') || partName.includes('Raptor') || partName.includes('Merlin')) {
+                infoBox.innerHTML += `<p><strong>Subsystem:</strong> High-Pressure Turbopump & Combustion Chamber</p>
+                <ul>
+                    <li><strong>Cooling:</strong> Regenerative channel cooling using cryogenic fuel.</li>
+                    <li><strong>Ignition:</strong> Torch ignition system with redundant pyrotechnics.</li>
+                    <li><strong>Gimbal:</strong> Dual-axis hydraulic actuators for vector thrust control.</li>
+                </ul>`;
+            } else if(partName.includes('SRB') || partName.includes('S200')) {
+                infoBox.innerHTML += `<p><strong>Subsystem:</strong> Solid Rocket Motor</p>
+                <ul>
+                    <li><strong>Propellant Grain:</strong> Finocyl configuration for thrust profile tailoring.</li>
+                    <li><strong>Case Material:</strong> High-tensile maraging steel / carbon fiber filament winding.</li>
+                    <li><strong>Nozzle:</strong> Flex-seal thrust vector control nozzle.</li>
+                </ul>`;
+            } else {
+                infoBox.innerHTML += `<p><strong>Subsystem:</strong> Primary Structural Tankage</p>
+                <ul>
+                    <li><strong>Welding:</strong> Friction stir welding eliminates structural weak points.</li>
+                    <li><strong>Pressurization:</strong> Helium/Autogenous pressurization to maintain structural rigidity.</li>
+                    <li><strong>Avionics Interface:</strong> Hardpoints for internal cable trays and sensor buses.</li>
+                </ul>`;
+            }
+        }
+
+        document.querySelectorAll('#vehicle-list .selector-card').forEach(card => {
+            card.addEventListener('click', () => {
+                document.querySelectorAll('#vehicle-list .selector-card').forEach(c => c.classList.remove('active'));
+                card.classList.add('active');
+                activeVehicle = card.getAttribute('data-vehicle');
+                buildModel(activeVehicle);
+                document.getElementById('info-box').innerHTML = `<h4>${VEHICLES[activeVehicle].name}</h4><p>Select any stage for deep inspection.</p>`;
+            });
+        });
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderMode = btn.getAttribute('data-mode');
+                updateMaterials(renderMode);
+            });
+        });
+
+        document.getElementById('explode-slider').addEventListener('input', (e) => {
+            const val = e.target.value / 100;
+            document.getElementById('explode-val').textContent = e.target.value + "%";
+            
+            if(currentGroup) {
+                currentGroup.traverse(child => {
+                    if(child.isMesh) {
+                        const dir = child.position.clone().normalize();
+                        if(child.name.includes('Stage2') || child.name.includes('Orion') || child.name.includes('Cryo')) {
+                            child.position.y = child.userData.basePos.y + (val * 2.0);
+                        } else if(child.name.includes('SRB') || child.name.includes('S200')) {
+                            child.position.x = child.userData.basePos.x + (val * (child.userData.basePos.x < 0 ? -1.5 : 1.5));
+                        }
+                    }
+                });
+            }
+        });
+
+        document.querySelectorAll('.render-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.render-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                const tab = btn.getAttribute('data-tab');
+                const data = VEHICLES[activeVehicle];
+                
+                let html = "<h4>";
+                if(tab === 'materials') html += "Materials & Structure</h4>" + 
+                    `<ul><li><strong>Alloy:</strong> ${data.materials.alloy}</li><li><strong>Thermal:</strong> ${data.materials.insulation}</li><li><strong>Interface:</strong> ${data.materials.interstage}</li></ul>`;
+                if(tab === 'sensors') html += "Sensors & Guidance</h4><p>" + data.sensors + "</p>";
+                if(tab === 'cameras') html += "Optics & Payload</h4><p>" + data.cameras + "</p>";
+                if(tab === 'fuel') html += "Propulsion & Fuel</h4><p>" + data.fuel + "</p>";
+
+                document.getElementById('info-box').innerHTML = html;
+            });
+        });
+
+        window.addEventListener('resize', () => {
+            camera.aspect = document.getElementById('viewport-container').clientWidth / document.getElementById('viewport-container').clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(document.getElementById('viewport-container').clientWidth, document.getElementById('viewport-container').clientHeight);
+        });
+
+        buildModel('falcon9');
+
+        function animate() {
+            requestAnimationFrame(animate);
             controls.update();
             renderer.render(scene, camera);
         }
-
-        window.addEventListener('resize', () => {
-            camera.aspect = container.clientWidth / container.clientHeight;
-            camera.updateProjectionMatrix();
-            renderer.setSize(container.clientWidth, container.clientHeight);
-        });
-
-        rebuildRocket();
-        updateTelemetry();
         animate();
     </script>
 </body>
